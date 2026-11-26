@@ -8,7 +8,13 @@ const UAParser = require('ua-parser-js');
 
 const app = express();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const redis = new Redis(process.env.REDIS_URL);
+const redis = new Redis({
+    host: process.env.REDIS_HOST || '127.0.0.1',
+    port: process.env.REDIS_PORT || 6379,
+});
+
+redis.on('connect', () => console.log('✅ Redis connected successfully'));
+redis.on('error', (err) => console.error('❌ Redis Connection Error:', err));
 
 app.set('trust proxy', true);
 app.use(express.json());
