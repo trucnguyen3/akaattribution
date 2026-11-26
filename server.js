@@ -1,0 +1,669 @@
+require('dotenv').config();
+const express = require('express');
+const crypto = require('crypto');
+const { Pool } = require('pg');
+const Redis = require('ioredis');
+const { v4: uuidv4 } = require('uuid');
+const UAParser = require('ua-parser-js');
+
+const app = express();
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const redis = new Redis(process.env.REDIS_URL);
+
+app.set('trust proxy', true);
+app.use(express.json());
+
+// --- Helper functions ---
+
+function getClientIp(req) {
+    const xff = req.headers['x-forwarded-for'];
+    if (xff) {
+        return xff.split(',')[0].trim();
+    }
+    return req.headers['x-real-ip'] || req.socket.remoteAddress || '';
+}
+
+function isBotUserAgent(ua = '') {
+    return /facebookexternalhit|facebot|zalopreview|zalo|telegrambot|whatsapp|twitterbot|linkedinbot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i.test(
+        ua
+    );
+}
+
+function detectInAppBrowser(ua = '') {
+    if (/zalo/i.test(ua)) return { isInApp: true, browserName: 'Zalo' };
+    if (/fban|fbav|fb_iab/i.test(ua)) return { isInApp: true, browserName: 'Facebook' };
+    if (/instagram/i.test(ua)) return { isInApp: true, browserName: 'Instagram' };
+    if (/tiktok|musical_ly/i.test(ua)) return { isInApp: true, browserName: 'TikTok' };
+    return { isInApp: false, browserName: null };
+}
+
+function parseDeviceInfo(uaString = '') {
+    const parser = new UAParser(uaString);
+    const os = parser.getOS();
+    const device = parser.getDevice();
+    const browser = parser.getBrowser();
+    const iab = detectInAppBrowser(uaString);
+
+    let platform = 'desktop';
+    const osNameLower = (os.name || '').toLowerCase();
+    if (osNameLower.includes('ios') || /iphone|ipad|ipod/i.test(uaString)) {
+        platform = 'ios';
+    } else if (osNameLower.includes('android') || /android/i.test(uaString)) {
+        platform = 'android';
+    }
+
+    let deviceType = 'desktop';
+    if (device.type === 'mobile' || platform === 'ios' || platform === 'android') {
+        deviceType = device.type === 'tablet' ? 'tablet' : 'smartphone';
+    }
+
+    const osVersion = os.version || '';
+    const deviceModel = device.model || (platform === 'ios' ? 'iPhone' : 'Unknown');
+    const browserName = iab.isInApp ? iab.browserName : browser.name || 'Unknown';
+
+    return {
+        platform,
+        osName: os.name || 'Unknown',
+        osVersion,
+        deviceModel,
+        deviceType,
+        browserName,
+        isInAppBrowser: iab.isInApp,
+    };
+}
+
+function buildFingerprintHash(ip, platform, osVersion, deviceModel) {
+    const raw = `${ip}|${platform}|${osVersion}|${deviceModel}`;
+    return crypto.createHash('sha256').update(raw).digest('hex');
+}
+
+function extractTouchIdFromReferrer(referrer = '') {
+    if (!referrer) return null;
+    const match = referrer.match(/touch_id=([0-9a-fA-F-]{36})/);
+    return match ? match[1] : null;
+}
+
+function renderInterstitialHtml({ title, description, imageUrl, deepLinkUrl, uriScheme, storeUrl, webUrl }) {
+    const safeDeepLink = deepLinkUrl || '';
+    const safeUri = uriScheme ? `${uriScheme.replace(/\/+$/, '')}?deeplink=${encodeURIComponent(safeDeepLink)}` : '';
+    const targetFallback = storeUrl || webUrl || 'https://akadigital.net';
+
+    return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title || 'Đang chuyển hướng...'}</title>
+  <meta property="og:title" content="${title || 'AKA Digital Link'}" />
+  <meta property="og:description" content="${description || 'Mở hoặc tải ứng dụng ngay'}" />
+  ${imageUrl ? `<meta property="og:image" content="${imageUrl}" />` : ''}
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f7fa; color: #111827; text-align: center; padding: 40px 20px; }
+    .card { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .btn { display: block; width: 100%; box-sizing: border-box; margin-top: 12px; padding: 14px; border-radius: 8px; text-decoration: none; font-weight: bold; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .hint { font-size: 13px; color: #6b7280; margin-top: 16px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>${title || 'Đang mở ứng dụng'}</h2>
+    <p>${description || 'Nếu ứng dụng chưa tự mở, bấm nút bên dưới để tiếp tục.'}</p>
+    ${safeUri ? `<a id="openAppBtn" class="btn btn-primary" href="${safeUri}">Mở trong ứng dụng</a>` : ''}
+    <a id="storeBtn" class="btn ${safeUri ? 'btn-secondary' : 'btn-primary'}" href="${targetFallback}">Tải / Tiếp tục trên Store</a>
+    <p class="hint">Nếu đang mở từ Zalo hoặc Facebook, hãy chọn dấu <strong>...</strong> ở góc và bấm <strong>Mở bằng trình duyệt</strong> để có trải nghiệm tốt nhất.</p>
+  </div>
+  <script>
+    (function() {
+      var uri = ${JSON.stringify(safeUri)};
+      var fallback = ${JSON.stringify(targetFallback)};
+      if (uri) {
+        window.location.href = uri;
+        setTimeout(function() {
+          if (!document.hidden) {
+            window.location.href = fallback;
+          }
+        }, 1500);
+      } else {
+        setTimeout(function() {
+          window.location.href = fallback;
+        }, 500);
+      }
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+// --- Health & Well-Known Endpoints ---
+
+app.get('/health', async (req, res) => {
+    try {
+        await pool.query('SELECT 1');
+        await redis.ping();
+        res.json({ status: 'ok', service: 'go.akadigital.net', db: 'connected', redis: 'connected' });
+    } catch (err) {
+        res.status(500).json({ status: 'error', message: err.message });
+    }
+});
+
+app.get('/.well-known/apple-app-site-association', async (req, res) => {
+    try {
+        const { rows } = await pool.query(
+            'SELECT app_id, ios_team_id FROM links WHERE is_active = TRUE AND ios_team_id IS NOT NULL LIMIT 1'
+        );
+        const teamId = rows[0]?.ios_team_id || 'TEAMID1234';
+        const bundleId = rows[0]?.app_id || 'com.akadigital.banking';
+
+        res.setHeader('Content-Type', 'application/json');
+        res.json({
+            applinks: {
+                apps: [],
+                details: [
+                    {
+                        appID: `${teamId}.${bundleId}`,
+                        paths: ['/*'],
+                    },
+                ],
+            },
+        });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to load AASA' });
+    }
+});
+
+app.get('/.well-known/assetlinks.json', async (req, res) => {
+    try {
+        const { rows } = await pool.query(
+            'SELECT app_id, android_sha256 FROM links WHERE is_active = TRUE AND android_sha256 IS NOT NULL LIMIT 1'
+        );
+        const packageName = rows[0]?.app_id || 'com.akadigital.banking';
+        const sha256 = rows[0]?.android_sha256 || '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00';
+
+        res.setHeader('Content-Type', 'application/json');
+        res.json([
+            {
+                relation: ['delegate_permission/common.handle_all_urls'],
+                target: {
+                    namespace: 'android_app',
+                    package_name: packageName,
+                    sha256_cert_fingerprints: [sha256],
+                },
+            },
+        ]);
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to load assetlinks.json' });
+    }
+});
+
+// --- SDK API: Install / First Open Attribution ---
+
+app.post('/api/v1/install', async (req, res) => {
+    const {
+        device_uid,
+        customer_user_id = null,
+        platform,
+        os_version = '',
+        device_model = '',
+        device_category = null,
+        app_version = null,
+        sdk_version = null,
+        bundle_id = null,
+        advertising_id = null,
+        android_id = null,
+        oaid = null,
+        idfa = null,
+        idfv = null,
+        att_status = null,
+        is_lat = null,
+        gp_referrer = null,
+        gp_click_time = null,
+        gp_install_begin_time = null,
+        install_app_store = null,
+        wifi = null,
+        carrier = null,
+        operator = null,
+        language = null,
+        gdpr_applies = false,
+        ad_user_data_enabled = null,
+        ad_personalization_enabled = null,
+    } = req.body || {};
+
+    if (!device_uid || !platform) {
+        return res.status(400).json({ error: 'device_uid and platform are required' });
+    }
+
+    const ip = getClientIp(req);
+    const installId = uuidv4();
+
+    try {
+        // Kiểm tra xem device_uid đã có attribution trước đó chưa
+        const existing = await pool.query(
+            'SELECT * FROM install_attributions WHERE device_uid = $1 ORDER BY install_time ASC LIMIT 1',
+            [device_uid]
+        );
+        if (existing.rows.length > 0) {
+            const prev = existing.rows[0];
+            let deeplinkUrl = null;
+            if (prev.attributed_touch_id) {
+                const touchRes = await pool.query('SELECT deeplink_url FROM touch_logs WHERE touch_id = $1', [
+                    prev.attributed_touch_id,
+                ]);
+                deeplinkUrl = touchRes.rows[0]?.deeplink_url || null;
+            }
+            return res.json({
+                attributed: Boolean(prev.attributed_touch_id),
+                match_type: prev.match_type,
+                install_id: prev.install_id,
+                deeplink_url: deeplinkUrl,
+                already_installed: true,
+            });
+        }
+
+        let matchedTouch = null;
+        let matchType = 'organic';
+
+        // 1. Ưu tiên đối soát trực tiếp qua gp_referrer (Android)
+        const referrerTouchId = extractTouchIdFromReferrer(gp_referrer);
+        if (referrerTouchId) {
+            const cached = await redis.get(`touch:${referrerTouchId}`);
+            if (cached) {
+                matchedTouch = JSON.parse(cached);
+                matchType = 'gp_referrer';
+            } else {
+                const dbTouch = await pool.query('SELECT * FROM touch_logs WHERE touch_id = $1', [referrerTouchId]);
+                if (dbTouch.rows.length > 0) {
+                    matchedTouch = dbTouch.rows[0];
+                    matchType = 'gp_referrer';
+                }
+            }
+        }
+
+        // 2. Đối soát qua ID (GAID / IDFA) nếu có
+        if (!matchedTouch && (advertising_id || idfa)) {
+            const idTouchRes = await pool.query(
+                `SELECT * FROM touch_logs
+         WHERE is_blocked = FALSE
+           AND touch_time >= NOW() - INTERVAL '7 days'
+           AND (
+             ($1::text IS NOT NULL AND advertising_id = $1)
+             OR ($2::text IS NOT NULL AND idfa = $2)
+           )
+         ORDER BY touch_time DESC LIMIT 1`,
+                [advertising_id, idfa]
+            );
+            if (idTouchRes.rows.length > 0) {
+                matchedTouch = idTouchRes.rows[0];
+                matchType = 'id_matching';
+            }
+        }
+
+        // 3. Đối soát xác suất qua Fingerprint (chủ yếu cho iOS)
+        if (!matchedTouch) {
+            const fpHash = buildFingerprintHash(ip, platform.toLowerCase(), os_version, device_model);
+            const cachedTouchId = await redis.get(`fp:${fpHash}`);
+            if (cachedTouchId) {
+                const touchRaw = await redis.get(`touch:${cachedTouchId}`);
+                if (touchRaw) {
+                    matchedTouch = JSON.parse(touchRaw);
+                    matchType = 'probabilistic';
+                } else {
+                    const dbTouch = await pool.query('SELECT * FROM touch_logs WHERE touch_id = $1', [cachedTouchId]);
+                    if (dbTouch.rows.length > 0) {
+                        matchedTouch = dbTouch.rows[0];
+                        matchType = 'probabilistic';
+                    }
+                }
+            }
+        }
+
+        const attributedTouchId = matchedTouch ? matchedTouch.touch_id || matchedTouch.touchId : null;
+        const attributedTouchType = matchedTouch ? matchedTouch.touch_type || matchedTouch.touchType || 'click' : null;
+        const attributedTouchTime = matchedTouch ? matchedTouch.touch_time || matchedTouch.touchTime : null;
+        const deeplinkUrl = matchedTouch ? matchedTouch.deeplink_url || matchedTouch.deeplinkUrl : null;
+
+        await pool.query(
+            `INSERT INTO install_attributions (
+        install_id, device_uid, customer_user_id,
+        attributed_touch_id, attributed_touch_type, attributed_touch_time,
+        match_type, conversion_type, is_retargeting, is_primary_attribution,
+        gp_referrer, gp_click_time, gp_install_begin_time, install_app_store,
+        advertising_id, android_id, oaid, idfa, idfv, att_status, is_lat,
+        platform, os_version, device_model, device_category,
+        app_version, sdk_version, bundle_id, ip, wifi, carrier, operator, language,
+        gdpr_applies, ad_user_data_enabled, ad_personalization_enabled
+      ) VALUES (
+        $1, $2, $3,
+        $4, $5, $6,
+        $7, 'install', FALSE, TRUE,
+        $8, $9, $10, $11,
+        $12, $13, $14, $15, $16, $17, $18,
+        $19, $20, $21, $22,
+        $23, $24, $25, $26, $27, $28, $29, $30,
+        $31, $32, $33
+      )`,
+            [
+                installId,
+                device_uid,
+                customer_user_id,
+                attributedTouchId,
+                attributedTouchType,
+                attributedTouchTime,
+                matchType,
+                gp_referrer,
+                gp_click_time,
+                gp_install_begin_time,
+                install_app_store || (platform.toLowerCase() === 'android' ? 'google_play' : 'app_store'),
+                advertising_id,
+                android_id,
+                oaid,
+                idfa,
+                idfv,
+                att_status,
+                is_lat,
+                platform.toLowerCase(),
+                os_version,
+                device_model,
+                device_category,
+                app_version,
+                sdk_version,
+                bundle_id,
+                ip,
+                wifi,
+                carrier,
+                operator,
+                language,
+                gdpr_applies,
+                ad_user_data_enabled,
+                ad_personalization_enabled,
+            ]
+        );
+
+        res.json({
+            attributed: Boolean(attributedTouchId),
+            match_type: matchType,
+            install_id: installId,
+            touch_id: attributedTouchId,
+            deeplink_url: deeplinkUrl,
+            campaign: matchedTouch
+                ? {
+                    media_source: matchedTouch.media_source || matchedTouch.mediaSource,
+                    campaign: matchedTouch.campaign,
+                    adset: matchedTouch.adset,
+                    ad: matchedTouch.ad,
+                    sub_param_1: matchedTouch.sub_param_1 || matchedTouch.subParam1,
+                    sub_param_2: matchedTouch.sub_param_2 || matchedTouch.subParam2,
+                    sub_param_3: matchedTouch.sub_param_3 || matchedTouch.subParam3,
+                    sub_param_4: matchedTouch.sub_param_4 || matchedTouch.subParam4,
+                    sub_param_5: matchedTouch.sub_param_5 || matchedTouch.subParam5,
+                }
+                : null,
+        });
+    } catch (err) {
+        console.error('Install attribution error:', err);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// --- SDK API: In-App Events ---
+
+app.post('/api/v1/event', async (req, res) => {
+    const {
+        device_uid,
+        customer_user_id = null,
+        event_name,
+        event_source = 'SDK',
+        event_value = {},
+        event_revenue = null,
+        event_revenue_currency = null,
+        event_revenue_vnd = null,
+        is_receipt_validated = null,
+        app_version = null,
+        wifi = null,
+    } = req.body || {};
+
+    if (!device_uid || !event_name) {
+        return res.status(400).json({ error: 'device_uid and event_name are required' });
+    }
+
+    const ip = getClientIp(req);
+    const eventId = uuidv4();
+
+    try {
+        const installRes = await pool.query(
+            'SELECT install_id FROM install_attributions WHERE device_uid = $1 ORDER BY install_time DESC LIMIT 1',
+            [device_uid]
+        );
+        const installId = installRes.rows[0]?.install_id || null;
+
+        await pool.query(
+            `INSERT INTO in_app_events (
+        event_id, install_id, device_uid, customer_user_id,
+        event_name, event_source, event_value,
+        event_revenue, event_revenue_currency, event_revenue_vnd, is_receipt_validated,
+        app_version, ip, wifi
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14)`,
+            [
+                eventId,
+                installId,
+                device_uid,
+                customer_user_id,
+                event_name,
+                event_source,
+                JSON.stringify(event_value || {}),
+                event_revenue,
+                event_revenue_currency,
+                event_revenue_vnd,
+                is_receipt_validated,
+                app_version,
+                ip,
+                wifi,
+            ]
+        );
+
+        res.json({ status: 'ok', event_id: eventId, install_id: installId });
+    } catch (err) {
+        console.error('In-app event error:', err);
+        res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+// --- Main Redirect & Touch Tracking Route ---
+
+app.get('/:slug', async (req, res) => {
+    const { slug } = req.params;
+    if (slug === 'favicon.ico' || slug === 'robots.txt') {
+        return res.status(204).end();
+    }
+
+    const ua = req.headers['user-agent'] || '';
+    const ip = getClientIp(req);
+    const httpReferrer = req.headers['referer'] || req.headers['referrer'] || null;
+    const originalUrl = `${req.protocol}://${req.get('host')}${req.originalUrl}`;
+
+    try {
+        const { rows } = await pool.query('SELECT * FROM links WHERE slug = $1 AND is_active = TRUE LIMIT 1', [slug]);
+        if (rows.length === 0) {
+            return res.status(404).send('Link not found');
+        }
+
+        const link = rows[0];
+
+        // 1. Lọc Bot & Crawler preview (Zalo, Facebook, Telegram...)
+        if (isBotUserAgent(ua)) {
+            const ogHtml = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>${link.og_title || link.app_name || 'AKA Digital'}</title>
+  <meta property="og:title" content="${link.og_title || link.app_name || 'AKA Digital'}" />
+  <meta property="og:description" content="${link.og_description || 'Mở hoặc tải ứng dụng ngay'}" />
+  ${link.og_image_url ? `<meta property="og:image" content="${link.og_image_url}" />` : ''}
+</head>
+<body><p>${link.og_title || link.app_name || 'AKA Digital'}</p></body>
+</html>`;
+            return res.status(200).send(ogHtml);
+        }
+
+        // 2. Bóc tách thông tin thiết bị & tham số chiến dịch
+        const deviceInfo = parseDeviceInfo(ua);
+        const q = req.query;
+
+        const mediaSource = q.pid || q.utm_source || link.default_media_source || 'direct';
+        const channel = q.af_channel || q.utm_medium || link.default_channel || null;
+        const campaign = q.c || q.utm_campaign || link.default_campaign || null;
+        const campaignId = q.af_c_id || q.campaign_id || link.default_campaign_id || null;
+        const adset = q.af_adset || link.default_adset || null;
+        const adsetId = q.af_adset_id || null;
+        const ad = q.af_ad || link.default_ad || null;
+        const adId = q.af_ad_id || null;
+        const adType = q.af_ad_type || null;
+        const siteId = q.af_siteid || null;
+        const subSiteId = q.af_sub_siteid || null;
+        const keywords = q.af_keywords || q.utm_term || null;
+        const keywordId = q.af_keyword_id || null;
+
+        const subParam1 = q.af_sub1 || link.sub_param_1 || null;
+        const subParam2 = q.af_sub2 || link.sub_param_2 || null;
+        const subParam3 = q.af_sub3 || link.sub_param_3 || null;
+        const subParam4 = q.af_sub4 || link.sub_param_4 || null;
+        const subParam5 = q.af_sub5 || link.sub_param_5 || null;
+
+        const deeplinkUrl = q.af_dp || q.deep_link_value || link.default_deeplink_url || null;
+        const advertisingId = q.advertising_id || q.gaid || null;
+        const idfa = q.idfa || null;
+        const oaid = q.oaid || null;
+
+        const touchId = uuidv4();
+        const fingerprintHash = buildFingerprintHash(
+            ip,
+            deviceInfo.platform,
+            deviceInfo.osVersion,
+            deviceInfo.deviceModel
+        );
+
+        const touchPayload = {
+            touch_id: touchId,
+            slug,
+            touch_type: 'click',
+            touch_time: new Date().toISOString(),
+            media_source: mediaSource,
+            channel,
+            campaign,
+            campaign_id: campaignId,
+            adset,
+            adset_id: adsetId,
+            ad,
+            ad_id: adId,
+            sub_param_1: subParam1,
+            sub_param_2: subParam2,
+            sub_param_3: subParam3,
+            sub_param_4: subParam4,
+            sub_param_5: subParam5,
+            deeplink_url: deeplinkUrl,
+            ip,
+            platform: deviceInfo.platform,
+            os_version: deviceInfo.osVersion,
+            device_model: deviceInfo.deviceModel,
+            fingerprint_hash: fingerprintHash,
+        };
+
+        // 3. Lưu cache Redis (touch lưu 7 ngày, fingerprint lưu 2 giờ)
+        await Promise.all([
+            redis.set(`touch:${touchId}`, JSON.stringify(touchPayload), 'EX', 86400 * 7),
+            redis.set(`fp:${fingerprintHash}`, touchId, 'EX', 7200),
+        ]);
+
+        // 4. Ghi log vào PostgreSQL
+        await pool.query(
+            `INSERT INTO touch_logs (
+        touch_id, slug, touch_type, engagement_type,
+        partner, media_source, channel, campaign, campaign_id,
+        adset, adset_id, ad, ad_id, ad_type, site_id, sub_site_id, keywords, keyword_id,
+        sub_param_1, sub_param_2, sub_param_3, sub_param_4, sub_param_5,
+        deeplink_url, original_url, http_referrer,
+        ip, user_agent, platform, os_version, device_model, device_type,
+        advertising_id, idfa, oaid, fingerprint_hash
+      ) VALUES (
+        $1, $2, 'click', $3,
+        $4, $5, $6, $7, $8,
+        $9, $10, $11, $12, $13, $14, $15, $16, $17,
+        $18, $19, $20, $21, $22,
+        $23, $24, $25,
+        $26, $27, $28, $29, $30, $31,
+        $32, $33, $34, $35
+      )`,
+            [
+                touchId,
+                slug,
+                deviceInfo.platform === 'desktop' ? 'web_fallback' : 'click_to_app_store',
+                q.partner || null,
+                mediaSource,
+                channel,
+                campaign,
+                campaignId,
+                adset,
+                adsetId,
+                ad,
+                adId,
+                adType,
+                siteId,
+                subSiteId,
+                keywords,
+                keywordId,
+                subParam1,
+                subParam2,
+                subParam3,
+                subParam4,
+                subParam5,
+                deeplinkUrl,
+                originalUrl,
+                httpReferrer,
+                ip,
+                ua,
+                deviceInfo.platform,
+                deviceInfo.osVersion,
+                deviceInfo.deviceModel,
+                deviceInfo.deviceType,
+                advertisingId,
+                idfa,
+                oaid,
+                fingerprintHash,
+            ]
+        );
+
+        // 5. Xử lý In-App Browser (Zalo, Facebook, Instagram, TikTok)
+        let storeTarget = link.web_fallback_url;
+        if (deviceInfo.platform === 'android') {
+            const refEncoded = encodeURIComponent(`touch_id=${touchId}`);
+            const sep = link.android_store_url.includes('?') ? '&' : '?';
+            storeTarget = `${link.android_store_url}${sep}referrer=${refEncoded}`;
+        } else if (deviceInfo.platform === 'ios') {
+            storeTarget = link.ios_store_url;
+        }
+
+        if (deviceInfo.isInAppBrowser && deviceInfo.platform !== 'desktop') {
+            const html = renderInterstitialHtml({
+                title: link.og_title || link.app_name,
+                description: link.og_description,
+                imageUrl: link.og_image_url,
+                deepLinkUrl: deeplinkUrl,
+                uriScheme: link.uri_scheme,
+                storeUrl: storeTarget,
+                webUrl: link.web_fallback_url,
+            });
+            return res.status(200).send(html);
+        }
+
+        return res.redirect(302, storeTarget);
+    } catch (err) {
+        console.error('Redirect error:', err);
+        res.status(500).send('Internal Server Error');
+    }
+});
+
+const PORT = process.env.PORT || 4010;
+app.listen(PORT, () => {
+    console.log(`AKA OneLink server listening on port ${PORT}`);
+});
