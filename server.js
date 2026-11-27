@@ -89,9 +89,53 @@ function extractTouchIdFromReferrer(referrer = '') {
     return match ? match[1] : null;
 }
 
-function renderInterstitialHtml({ title, description, imageUrl, deepLinkUrl, uriScheme, storeUrl, webUrl }) {
-    const safeDeepLink = deepLinkUrl || '';
-    const safeUri = uriScheme ? `${uriScheme.replace(/\/+$/, '')}?deeplink=${encodeURIComponent(safeDeepLink)}` : '';
+/**
+ * Dựng custom URI scheme hoàn chỉnh, ví dụ:
+ * uriScheme = 'aka', deepLinkUrl = 'aka://banking/card-apply' hoặc 'banking/card-apply'
+ * -> aka://banking/card-apply?touch_id=<uuid>&...
+ */
+function buildCustomSchemeUrl({ uriScheme, deepLinkUrl, slug, touchId, query = {} }) {
+    if (!uriScheme) return '';
+
+    const cleanScheme = uriScheme.replace(/:\/\/.*$/, '').replace(/[^a-zA-Z0-9+.-]/g, '');
+    if (!cleanScheme) return '';
+
+    let targetUrl;
+    const rawDl = (deepLinkUrl || '').trim();
+
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawDl)) {
+        // Đã có sẵn dạng aka://banking/card-apply
+        targetUrl = new URL(rawDl);
+    } else if (rawDl) {
+        // Dạng đường dẫn như banking/card-apply hoặc /banking/card-apply
+        targetUrl = new URL(`${cleanScheme}://${rawDl.replace(/^\/+/, '')}`);
+    } else {
+        targetUrl = new URL(`${cleanScheme}://${slug}`);
+    }
+
+    if (touchId) {
+        targetUrl.searchParams.set('touch_id', touchId);
+    }
+
+    const reservedKeys = new Set(['aka_force_deeplink']);
+    for (const [key, val] of Object.entries(query)) {
+        if (!reservedKeys.has(key) && val !== undefined && val !== null && !targetUrl.searchParams.has(key)) {
+            targetUrl.searchParams.set(key, String(val));
+        }
+    }
+
+    return targetUrl.toString();
+}
+
+function renderInterstitialHtml({
+    title,
+    description,
+    imageUrl,
+    schemeUrl,
+    forceDeeplink,
+    storeUrl,
+    webUrl,
+}) {
     const targetFallback = storeUrl || webUrl || 'https://akadigital.net';
 
     return `<!DOCTYPE html>
@@ -116,25 +160,36 @@ function renderInterstitialHtml({ title, description, imageUrl, deepLinkUrl, uri
   <div class="card">
     <h2>${title || 'Đang mở ứng dụng'}</h2>
     <p>${description || 'Nếu ứng dụng chưa tự mở, bấm nút bên dưới để tiếp tục.'}</p>
-    ${safeUri ? `<a id="openAppBtn" class="btn btn-primary" href="${safeUri}">Mở trong ứng dụng</a>` : ''}
-    <a id="storeBtn" class="btn ${safeUri ? 'btn-secondary' : 'btn-primary'}" href="${targetFallback}">Tải / Tiếp tục trên Store</a>
+    ${schemeUrl ? `<a id="openAppBtn" class="btn btn-primary" href="${schemeUrl}">Mở trong ứng dụng</a>` : ''}
+    <a id="storeBtn" class="btn ${schemeUrl ? 'btn-secondary' : 'btn-primary'}" href="${targetFallback}">Tải / Tiếp tục trên Store</a>
     <p class="hint">Nếu đang mở từ Zalo hoặc Facebook, hãy chọn dấu <strong>...</strong> ở góc và bấm <strong>Mở bằng trình duyệt</strong> để có trải nghiệm tốt nhất.</p>
   </div>
   <script>
     (function() {
-      var uri = ${JSON.stringify(safeUri)};
+      var uri = ${JSON.stringify(schemeUrl || '')};
+      var forceDeeplink = ${JSON.stringify(Boolean(forceDeeplink))};
       var fallback = ${JSON.stringify(targetFallback)};
-      if (uri) {
+      var appOpened = false;
+
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+          appOpened = true;
+        }
+      });
+
+      if (forceDeeplink && uri) {
         window.location.href = uri;
         setTimeout(function() {
-          if (!document.hidden) {
+          if (!appOpened && !document.hidden) {
             window.location.href = fallback;
           }
-        }, 1500);
+        }, 1600);
       } else {
         setTimeout(function() {
-          window.location.href = fallback;
-        }, 500);
+          if (!appOpened && !document.hidden) {
+            window.location.href = fallback;
+          }
+        }, 600);
       }
     })();
   </script>
@@ -159,8 +214,8 @@ app.get('/.well-known/apple-app-site-association', async (req, res) => {
         const { rows } = await pool.query(
             'SELECT app_id, ios_team_id FROM links WHERE is_active = TRUE AND ios_team_id IS NOT NULL LIMIT 1'
         );
-        const teamId = rows[0]?.ios_team_id || 'TEAMID1234';
-        const bundleId = rows[0]?.app_id || 'com.akadigital.banking';
+        const teamId = rows[0]?.ios_team_id || process.env.IOS_TEAM_ID || 'TEAMID1234';
+        const bundleId = rows[0]?.app_id || process.env.IOS_BUNDLE_ID || 'com.akadigital.banking';
 
         res.setHeader('Content-Type', 'application/json');
         res.json({
@@ -184,8 +239,11 @@ app.get('/.well-known/assetlinks.json', async (req, res) => {
         const { rows } = await pool.query(
             'SELECT app_id, android_sha256 FROM links WHERE is_active = TRUE AND android_sha256 IS NOT NULL LIMIT 1'
         );
-        const packageName = rows[0]?.app_id || 'com.akadigital.banking';
-        const sha256 = rows[0]?.android_sha256 || '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00';
+        const packageName = rows[0]?.app_id || process.env.ANDROID_PACKAGE_NAME || 'com.akadigital.banking';
+        const sha256 =
+            rows[0]?.android_sha256 ||
+            process.env.ANDROID_SHA256 ||
+            '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00';
 
         res.setHeader('Content-Type', 'application/json');
         res.json([
@@ -244,7 +302,6 @@ app.post('/api/v1/install', async (req, res) => {
     const installId = uuidv4();
 
     try {
-        // Kiểm tra xem device_uid đã có attribution trước đó chưa
         const existing = await pool.query(
             'SELECT * FROM install_attributions WHERE device_uid = $1 ORDER BY install_time ASC LIMIT 1',
             [device_uid]
@@ -270,7 +327,7 @@ app.post('/api/v1/install', async (req, res) => {
         let matchedTouch = null;
         let matchType = 'organic';
 
-        // 1. Ưu tiên đối soát trực tiếp qua gp_referrer (Android)
+        // 1. Đối soát trực tiếp qua gp_referrer (Android)
         const referrerTouchId = extractTouchIdFromReferrer(gp_referrer);
         if (referrerTouchId) {
             const cached = await redis.get(`touch:${referrerTouchId}`);
@@ -515,28 +572,29 @@ app.get('/:slug', async (req, res) => {
         // 2. Bóc tách thông tin thiết bị & tham số chiến dịch
         const deviceInfo = parseDeviceInfo(ua);
         const q = req.query;
+        const akaForceDeeplink = q.aka_force_deeplink === 'true';
 
-        const mediaSource = q.pid || q.utm_source || link.default_media_source || 'direct';
-        const channel = q.af_channel || q.utm_medium || link.default_channel || null;
-        const campaign = q.c || q.utm_campaign || link.default_campaign || null;
-        const campaignId = q.af_c_id || q.campaign_id || link.default_campaign_id || null;
-        const adset = q.af_adset || link.default_adset || null;
-        const adsetId = q.af_adset_id || null;
-        const ad = q.af_ad || link.default_ad || null;
-        const adId = q.af_ad_id || null;
-        const adType = q.af_ad_type || null;
-        const siteId = q.af_siteid || null;
-        const subSiteId = q.af_sub_siteid || null;
-        const keywords = q.af_keywords || q.utm_term || null;
-        const keywordId = q.af_keyword_id || null;
+        const mediaSource = q.aka_media_source || q.pid || q.utm_source || link.default_media_source || 'direct';
+        const channel = q.aka_channel || q.af_channel || q.utm_medium || link.default_channel || null;
+        const campaign = q.aka_campaign || q.c || q.utm_campaign || link.default_campaign || null;
+        const campaignId = q.aka_campaign_id || q.af_c_id || q.campaign_id || link.default_campaign_id || null;
+        const adset = q.aka_adset || q.af_adset || link.default_adset || null;
+        const adsetId = q.aka_adset_id || q.af_adset_id || null;
+        const ad = q.aka_ad || q.af_ad || link.default_ad || null;
+        const adId = q.aka_ad_id || q.af_ad_id || null;
+        const adType = q.aka_ad_type || q.af_ad_type || null;
+        const siteId = q.aka_siteid || q.af_siteid || null;
+        const subSiteId = q.aka_sub_siteid || q.af_sub_siteid || null;
+        const keywords = q.aka_keywords || q.af_keywords || q.utm_term || null;
+        const keywordId = q.aka_keyword_id || q.af_keyword_id || null;
 
-        const subParam1 = q.af_sub1 || link.sub_param_1 || null;
-        const subParam2 = q.af_sub2 || link.sub_param_2 || null;
-        const subParam3 = q.af_sub3 || link.sub_param_3 || null;
-        const subParam4 = q.af_sub4 || link.sub_param_4 || null;
-        const subParam5 = q.af_sub5 || link.sub_param_5 || null;
+        const subParam1 = q.aka_sub1 || q.af_sub1 || link.sub_param_1 || null;
+        const subParam2 = q.aka_sub2 || q.af_sub2 || link.sub_param_2 || null;
+        const subParam3 = q.aka_sub3 || q.af_sub3 || link.sub_param_3 || null;
+        const subParam4 = q.aka_sub4 || q.af_sub4 || link.sub_param_4 || null;
+        const subParam5 = q.aka_sub5 || q.af_sub5 || link.sub_param_5 || null;
 
-        const deeplinkUrl = q.af_dp || q.deep_link_value || link.default_deeplink_url || null;
+        const deeplinkUrl = q.aka_dp || q.af_dp || q.deep_link_value || link.default_deeplink_url || null;
         const advertisingId = q.advertising_id || q.gaid || null;
         const idfa = q.idfa || null;
         const oaid = q.oaid || null;
@@ -639,7 +697,7 @@ app.get('/:slug', async (req, res) => {
             ]
         );
 
-        // 5. Xử lý In-App Browser (Zalo, Facebook, Instagram, TikTok)
+        // 5. Xử lý Store target & In-App Browser (Zalo, Facebook, Instagram, TikTok)
         let storeTarget = link.web_fallback_url;
         if (deviceInfo.platform === 'android') {
             const refEncoded = encodeURIComponent(`touch_id=${touchId}`);
@@ -649,13 +707,21 @@ app.get('/:slug', async (req, res) => {
             storeTarget = link.ios_store_url;
         }
 
+        const schemeUrl = buildCustomSchemeUrl({
+            uriScheme: link.uri_scheme,
+            deepLinkUrl: deeplinkUrl,
+            slug,
+            touchId,
+            query: q,
+        });
+
         if (deviceInfo.isInAppBrowser && deviceInfo.platform !== 'desktop') {
             const html = renderInterstitialHtml({
                 title: link.og_title || link.app_name,
                 description: link.og_description,
                 imageUrl: link.og_image_url,
-                deepLinkUrl: deeplinkUrl,
-                uriScheme: link.uri_scheme,
+                schemeUrl,
+                forceDeeplink: akaForceDeeplink,
                 storeUrl: storeTarget,
                 webUrl: link.web_fallback_url,
             });
