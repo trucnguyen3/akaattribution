@@ -30,7 +30,7 @@ function getClientIp(req) {
 }
 
 function isBotUserAgent(ua = '') {
-    return /facebookexternalhit|facebot|zalopreview|zalo|telegrambot|whatsapp|twitterbot|linkedinbot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i.test(
+    return /facebookexternalhit|facebot|zalopreview|zalo-bot|telegrambot|whatsapp|twitterbot|linkedinbot|slackbot|discordbot|googlebot|bingbot|crawler|spider|preview/i.test(
         ua
     );
 }
