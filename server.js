@@ -532,6 +532,16 @@ app.post('/api/v1/event', async (req, res) => {
     }
 });
 
+app.get('/api/internal/check-domain', async (req, res) => {
+    const domain = (req.query.domain || '').toLowerCase().trim();
+    if (!domain) return res.status(400).send('Missing domain');
+    const { rows } = await pool.query(
+        'SELECT 1 FROM custom_domains WHERE domain = $1 AND dns_verified = TRUE LIMIT 1',
+        [domain]
+    );
+    return rows.length > 0 ? res.status(200).send('OK') : res.status(403).send('Forbidden');
+});
+
 // --- Main Redirect & Touch Tracking Route ---
 
 app.get('/:slug', async (req, res) => {
