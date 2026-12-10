@@ -566,7 +566,9 @@ function requireDashboardAuth(req, res, next) {
 }
 
 // --- 2. Mở public UI tại /dashboard (hoặc /) ---
-app.use('/dashboard', requireDashboardAuth, express.static(path.join(__dirname, 'public')));
+app.use('/dashboard', requireDashboardAuth, express.static(path.join(__dirname, 'public'), {
+    index: 'aka_engagement_console.html'
+}));
 
 // --- 3. API cho UI gọi dữ liệu thật từ PostgreSQL ---
 
