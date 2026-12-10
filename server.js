@@ -6,6 +6,9 @@ const Redis = require('ioredis');
 const { v4: uuidv4 } = require('uuid');
 const UAParser = require('ua-parser-js');
 
+const path = require('path');
+const dns = require('dns').promises;
+
 const app = express();
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const redis = new Redis({
@@ -542,6 +545,148 @@ app.get('/api/internal/check-domain', async (req, res) => {
     return rows.length > 0 ? res.status(200).send('OK') : res.status(403).send('Forbidden');
 });
 
+const path = require('path');
+const dns = require('dns').promises;
+
+// --- 1. Middleware bảo vệ Dashboard (Basic Auth) ---
+function requireDashboardAuth(req, res, next) {
+    const authHeader = req.headers.authorization || '';
+    const [scheme, encoded] = authHeader.split(' ');
+    const expectedUser = process.env.ADMIN_USER || 'admin';
+    const expectedPass = process.env.ADMIN_PASS || 'aka123456';
+
+    if (scheme === 'Basic' && encoded) {
+        const decoded = Buffer.from(encoded, 'base64').toString('utf8');
+        const [user, pass] = decoded.split(':');
+        if (user === expectedUser && pass === expectedPass) {
+            return next();
+        }
+    }
+    res.setHeader('WWW-Authenticate', 'Basic realm="AKA OneLink Dashboard"');
+    return res.status(401).send('Authentication required');
+}
+
+app.get('/', (req, res) => res.redirect('/dashboard'));
+
+// --- 2. Mở public UI tại /dashboard (hoặc /) ---
+app.use('/dashboard', requireDashboardAuth, express.static(path.join(__dirname, 'public')));
+
+// --- 3. API cho UI gọi dữ liệu thật từ PostgreSQL ---
+
+// Lấy danh sách OneLinks
+app.get('/api/admin/links', requireDashboardAuth, async (req, res) => {
+    try {
+        const { rows } = await pool.query('SELECT * FROM links ORDER BY created_at DESC');
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Tạo / cập nhật OneLink
+app.post('/api/admin/links', requireDashboardAuth, async (req, res) => {
+    const {
+        slug, app_name, uri_scheme, default_deeplink_url,
+        ios_store_url, android_store_url, web_fallback_url,
+        og_title, og_description, og_image_url,
+        default_media_source, default_campaign,
+        ios_team_id, app_id, android_sha256
+    } = req.body;
+
+    try {
+        const { rows } = await pool.query(
+            `INSERT INTO links (
+                slug, app_name, uri_scheme, default_deeplink_url,
+                ios_store_url, android_store_url, web_fallback_url,
+                og_title, og_description, og_image_url,
+                default_media_source, default_campaign,
+                ios_team_id, app_id, android_sha256, is_active
+            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE)
+            ON CONFLICT (slug) DO UPDATE SET
+                app_name = EXCLUDED.app_name,
+                uri_scheme = EXCLUDED.uri_scheme,
+                default_deeplink_url = EXCLUDED.default_deeplink_url,
+                ios_store_url = EXCLUDED.ios_store_url,
+                android_store_url = EXCLUDED.android_store_url,
+                web_fallback_url = EXCLUDED.web_fallback_url,
+                og_title = EXCLUDED.og_title,
+                og_description = EXCLUDED.og_description,
+                og_image_url = EXCLUDED.og_image_url,
+                default_media_source = EXCLUDED.default_media_source,
+                default_campaign = EXCLUDED.default_campaign,
+                ios_team_id = EXCLUDED.ios_team_id,
+                app_id = EXCLUDED.app_id,
+                android_sha256 = EXCLUDED.android_sha256
+            RETURNING *`,
+            [
+                slug, app_name, uri_scheme, default_deeplink_url,
+                ios_store_url, android_store_url, web_fallback_url,
+                og_title, og_description, og_image_url,
+                default_media_source, default_campaign,
+                ios_team_id, app_id, android_sha256
+            ]
+        );
+        res.json(rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Lấy danh sách Branded Domains
+app.get('/api/admin/domains', requireDashboardAuth, async (req, res) => {
+    try {
+        const { rows } = await pool.query('SELECT * FROM custom_domains ORDER BY created_at DESC');
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Thêm Branded Domain mới
+app.post('/api/admin/domains', requireDashboardAuth, async (req, res) => {
+    const domain = (req.body.domain || '').toLowerCase().trim();
+    const targetCname = (req.body.target_cname || 'go.akadigital.net').toLowerCase().trim();
+    if (!domain) return res.status(400).json({ error: 'Domain is required' });
+
+    try {
+        const { rows } = await pool.query(
+            `INSERT INTO custom_domains (domain, target_cname, dns_verified, ssl_status)
+             VALUES ($1, $2, FALSE, 'pending')
+             ON CONFLICT (domain) DO UPDATE SET target_cname = EXCLUDED.target_cname
+             RETURNING *`,
+            [domain, targetCname]
+        );
+        res.json(rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Verify CNAME & Trigger Caddy On-Demand TLS
+app.post('/api/admin/domains/:domain/verify', requireDashboardAuth, async (req, res) => {
+    const domain = req.params.domain.toLowerCase().trim();
+    try {
+        const cnames = await dns.resolveCname(domain);
+        const isMatched = cnames.some((c) => c.replace(/\.$/, '').toLowerCase() === 'go.akadigital.net');
+
+        if (!isMatched) {
+            return res.status(400).json({ verified: false, found: cnames, message: 'CNAME chưa trỏ về go.akadigital.net' });
+        }
+
+        await pool.query(
+            `UPDATE custom_domains SET dns_verified = TRUE, ssl_status = 'active', verified_at = NOW() WHERE domain = $1`,
+            [domain]
+        );
+
+        // Gọi mồi 1 request HTTPS để Caddy cấp cert ngay lập tức
+        fetch(`https://${domain}/health`).catch(() => {});
+
+        return res.json({ verified: true, domain, cnames });
+    } catch (err) {
+        return res.status(400).json({ verified: false, error: err.code || err.message });
+    }
+});
+
 // --- Main Redirect & Touch Tracking Route ---
 
 app.get('/:slug', async (req, res) => {
@@ -747,6 +892,8 @@ app.get('/:slug', async (req, res) => {
         res.status(500).send('Internal Server Error');
     }
 });
+
+app.get
 
 const PORT = process.env.PORT || 4010;
 app.listen(PORT, () => {
