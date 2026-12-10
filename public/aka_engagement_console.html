@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,7 +10,9 @@
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- QRious for crisp client-side QR Code generation -->
@@ -28,13 +31,30 @@
   </script>
   <style>
     /* Custom scrollbar for clean enterprise UI */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .drawer-transition { transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .drawer-transition {
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
   </style>
 </head>
+
 <body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
 
   <!-- Toast Notification Container -->
@@ -42,20 +62,23 @@
 
   <!-- Main App Shell -->
   <div class="min-h-screen flex flex-col lg:flex-row">
-    
+
     <!-- Sidebar Navigation (AppsFlyer style) -->
-    <aside class="w-full lg:w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
+    <aside
+      class="w-full lg:w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-800">
       <div>
         <!-- Brand Header -->
         <div class="px-5 py-4 flex items-center justify-between border-b border-slate-800/80">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-500/20">
+            <div
+              class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-500/20">
               AKA
             </div>
             <div>
               <div class="text-white font-semibold text-sm tracking-tight flex items-center gap-1.5">
                 AKA Attribution
-                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">LIVE</span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">LIVE</span>
               </div>
               <div class="text-xs text-slate-400 font-mono">go.akadigital.net</div>
             </div>
@@ -67,7 +90,8 @@
           <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
             <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Selected App</div>
             <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <div
+                class="w-8 h-8 rounded-lg bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
                 <i data-lucide="smartphone" class="w-4 h-4"></i>
               </div>
               <div class="min-w-0 flex-1">
@@ -80,24 +104,30 @@
 
         <!-- Navigation Links -->
         <nav class="px-3 space-y-1">
-          <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Engage & Deep Linking</div>
-          
-          <button onclick="switchTab('onelink')" id="nav-onelink" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition bg-indigo-600 text-white shadow-sm">
+          <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Engage & Deep
+            Linking</div>
+
+          <button onclick="switchTab('onelink')" id="nav-onelink"
+            class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition bg-indigo-600 text-white shadow-sm">
             <i data-lucide="link-2" class="w-4 h-4"></i>
             <span>OneLink Management</span>
           </button>
 
-          <button onclick="switchTab('domains')" id="nav-domains" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <button onclick="switchTab('domains')" id="nav-domains"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white">
             <span class="flex items-center gap-3">
               <i data-lucide="globe" class="w-4 h-4"></i>
               <span>Branded Domains</span>
             </span>
-            <span id="domainCountBadge" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">2</span>
+            <span id="domainCountBadge"
+              class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">2</span>
           </button>
 
-          <div class="pt-4 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Infrastructure & SDK</div>
+          <div class="pt-4 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Infrastructure
+            & SDK</div>
 
-          <button onclick="switchTab('backend')" id="nav-backend" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white">
+          <button onclick="switchTab('backend')" id="nav-backend"
+            class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-800 hover:text-white">
             <i data-lucide="terminal-square" class="w-4 h-4"></i>
             <span>API & Caddy TLS Setup</span>
           </button>
@@ -129,9 +159,10 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 min-w-0 flex flex-col">
-      
+
       <!-- Top Context Header -->
-      <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-0 z-20">
+      <header
+        class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sticky top-0 z-20">
         <div>
           <div class="flex items-center gap-2 text-xs text-slate-500 mb-0.5">
             <span>AKA Attribution</span>
@@ -148,7 +179,7 @@
 
       <!-- TAB 1: ONELINK MANAGEMENT -->
       <section id="tab-onelink" class="p-6 space-y-6">
-        
+
         <!-- KPI Summary Strip -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm">
@@ -199,13 +230,17 @@
         </div>
 
         <!-- Filter & Search Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="relative flex-1 max-w-md">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="linkSearchInput" oninput="renderLinksTable()" placeholder="Tìm theo tên link, slug (vd: card-apply), domain hoặc media source..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            <input type="text" id="linkSearchInput" oninput="renderLinksTable()"
+              placeholder="Tìm theo tên link, slug (vd: card-apply), domain hoặc media source..."
+              class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
           </div>
           <div class="flex items-center gap-2">
-            <select id="domainFilterSelect" onchange="renderLinksTable()" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="domainFilterSelect" onchange="renderLinksTable()"
+              class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="all">Tất cả Domains</option>
             </select>
           </div>
@@ -216,7 +251,8 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr
+                  class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <th class="py-3.5 px-5">Link Name & Short URL</th>
                   <th class="py-3.5 px-4">Deep Link URI (`aka_dp`)</th>
                   <th class="py-3.5 px-4">Media Source (`pid`)</th>
@@ -235,19 +271,26 @@
 
       <!-- TAB 2: BRANDED DOMAINS -->
       <section id="tab-domains" class="p-6 space-y-6 hidden">
-        
+
         <!-- Architecture Banner -->
-        <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div
+          class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="space-y-1.5 max-w-2xl">
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
+            <div
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-medium">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Caddy On-Demand TLS + Nginx SNI Stream
             </div>
             <h2 class="text-lg font-bold">Custom Branded Domains (Zero-Touch SSL)</h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Cho phép sử dụng tên miền thương hiệu riêng (ví dụ: <code class="font-mono text-indigo-300">uat1.ziraael.work.gd</code> hoặc <code class="font-mono text-indigo-300">link.yourbank.vn</code>) thay cho <code class="font-mono text-indigo-300">go.akadigital.net</code>. Hệ thống tự động xác thực CNAME, cấp chứng chỉ Let's Encrypt qua Caddy và phục vụ AASA / AssetLinks.
+              Cho phép sử dụng tên miền thương hiệu riêng (ví dụ: <code
+                class="font-mono text-indigo-300">uat1.ziraael.work.gd</code> hoặc <code
+                class="font-mono text-indigo-300">link.yourbank.vn</code>) thay cho <code
+                class="font-mono text-indigo-300">go.akadigital.net</code>. Hệ thống tự động xác thực CNAME, cấp chứng
+              chỉ Let's Encrypt qua Caddy và phục vụ AASA / AssetLinks.
             </p>
           </div>
-          <button onclick="openAddDomainModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition shrink-0">
+          <button onclick="openAddDomainModal()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition shrink-0">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Add Branded Domain</span>
           </button>
@@ -258,7 +301,8 @@
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr
+                  class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <th class="py-3.5 px-5">Branded Domain</th>
                   <th class="py-3.5 px-4">CNAME Target</th>
                   <th class="py-3.5 px-4">DNS Status</th>
@@ -279,9 +323,12 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h3 class="text-base font-bold text-slate-900">Universal Links & App Links Configuration</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Cấu hình chung trả về cho endpoint <code class="font-mono text-slate-700">/.well-known/apple-app-site-association</code> và <code class="font-mono text-slate-700">/.well-known/assetlinks.json</code> trên mọi Branded Domain.</p>
+              <p class="text-xs text-slate-500 mt-0.5">Cấu hình chung trả về cho endpoint <code
+                  class="font-mono text-slate-700">/.well-known/apple-app-site-association</code> và <code
+                  class="font-mono text-slate-700">/.well-known/assetlinks.json</code> trên mọi Branded Domain.</p>
             </div>
-            <button onclick="saveAppAssociationConfig()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition self-start sm:self-auto">
+            <button onclick="saveAppAssociationConfig()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition self-start sm:self-auto">
               <i data-lucide="save" class="w-3.5 h-3.5"></i> Lưu cấu hình .well-known
             </button>
           </div>
@@ -293,20 +340,25 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <i data-lucide="apple" class="w-4 h-4"></i> iOS Universal Links (AASA)
                 </span>
-                <span class="text-[11px] font-mono text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">application/json</span>
+                <span
+                  class="text-[11px] font-mono text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">application/json</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Apple Team ID</label>
-                  <input type="text" id="cfgIosTeamId" value="DRM22J5FX9" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" id="cfgIosTeamId" value="DRM22J5FX9"
+                    class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">iOS Bundle ID</label>
-                  <input type="text" id="cfgIosBundleId" value="com.ios.aka-banking" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" id="cfgIosBundleId" value="com.ios.aka-banking"
+                    class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
               <div class="text-[11px] text-slate-500 bg-white p-2.5 rounded-lg border border-slate-200/70">
-                <strong>Lưu ý Xcode:</strong> Nhớ thêm <code class="font-mono text-indigo-600">applinks:&lt;branded-domain&gt;</code> vào mục <em>Signing & Capabilities → Associated Domains</em> khi build app iOS.
+                <strong>Lưu ý Xcode:</strong> Nhớ thêm <code
+                  class="font-mono text-indigo-600">applinks:&lt;branded-domain&gt;</code> vào mục <em>Signing &
+                  Capabilities → Associated Domains</em> khi build app iOS.
               </div>
             </div>
 
@@ -316,15 +368,21 @@
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
                   <i data-lucide="smartphone" class="w-4 h-4"></i> Android App Links (assetlinks.json)
                 </span>
-                <span class="text-[11px] font-mono text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">SHA-256 Required</span>
+                <span
+                  class="text-[11px] font-mono text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">SHA-256
+                  Required</span>
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Android Package Name</label>
-                <input type="text" id="cfgAndroidPkg" value="com.akadigital.banking" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" id="cfgAndroidPkg" value="com.akadigital.banking"
+                  class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">SHA-256 Signing Certificate Fingerprint</label>
-                <input type="text" id="cfgAndroidSha256" placeholder="14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5" class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">SHA-256 Signing Certificate
+                  Fingerprint</label>
+                <input type="text" id="cfgAndroidSha256"
+                  placeholder="14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+                  class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
             </div>
           </div>
@@ -335,20 +393,26 @@
       <section id="tab-backend" class="p-6 space-y-6 hidden">
         <div class="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-sm space-y-6">
           <div class="border-b border-slate-100 pb-4">
-            <h2 class="text-lg font-bold text-slate-900">Backend Integration Blueprint (Node.js + PostgreSQL + Caddy)</h2>
-            <p class="text-sm text-slate-500 mt-1">Schema PostgreSQL và các REST API endpoints để nối thẳng Dashboard này vào file <code class="font-mono text-indigo-600">server.js</code> đang chạy ở port <code class="font-mono text-indigo-600">4010</code>.</p>
+            <h2 class="text-lg font-bold text-slate-900">Backend Integration Blueprint (Node.js + PostgreSQL + Caddy)
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">Schema PostgreSQL và các REST API endpoints để nối thẳng Dashboard
+              này vào file <code class="font-mono text-indigo-600">server.js</code> đang chạy ở port <code
+                class="font-mono text-indigo-600">4010</code>.</p>
           </div>
 
           <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <!-- SQL Schema -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. PostgreSQL Table: custom_domains</span>
-                <button onclick="copyCodeBlock('sqlCodeBlock')" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">1. PostgreSQL Table:
+                  custom_domains</span>
+                <button onclick="copyCodeBlock('sqlCodeBlock')"
+                  class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy SQL
                 </button>
               </div>
-              <pre id="sqlCodeBlock" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS custom_domains (
+              <pre id="sqlCodeBlock"
+                class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">CREATE TABLE IF NOT EXISTS custom_domains (
   id SERIAL PRIMARY KEY,
   domain VARCHAR(255) UNIQUE NOT NULL,
   cname_target VARCHAR(255) NOT NULL DEFAULT 'go.akadigital.net',
@@ -367,12 +431,15 @@ ON CONFLICT (domain) DO UPDATE SET dns_verified = TRUE;</pre>
             <!-- Node.js Verify CNAME & CRUD API -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Express API: Verify CNAME & Links CRUD</span>
-                <button onclick="copyCodeBlock('nodeCodeBlock')" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Express API: Verify CNAME &
+                  Links CRUD</span>
+                <button onclick="copyCodeBlock('nodeCodeBlock')"
+                  class="text-xs text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy JS
                 </button>
               </div>
-              <pre id="nodeCodeBlock" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">const dns = require('dns').promises;
+              <pre id="nodeCodeBlock"
+                class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">const dns = require('dns').promises;
 
 // Verify CNAME trỏ về go.akadigital.net -> Mở khóa Caddy On-Demand TLS
 app.post('/api/domains/:domain/verify', async (req, res) => {
@@ -402,49 +469,58 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
   </div>
 
   <!-- SLIDE-OVER DRAWER: CREATE / EDIT ONELINK (AppsFlyer Style) -->
-  <div id="oneLinkDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden" onclick="closeOneLinkDrawer()"></div>
-  <aside id="oneLinkDrawer" class="fixed top-0 right-0 h-full w-full max-w-4xl bg-white shadow-2xl z-50 transform translate-x-full drawer-transition flex flex-col">
-    
+  <div id="oneLinkDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden"
+    onclick="closeOneLinkDrawer()"></div>
+  <aside id="oneLinkDrawer"
+    class="fixed top-0 right-0 h-full w-full max-w-4xl bg-white shadow-2xl z-50 transform translate-x-full drawer-transition flex flex-col">
+
     <!-- Drawer Header -->
     <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
       <div>
         <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">OneLink Configuration</span>
         <h2 id="drawerTitle" class="text-lg font-bold text-slate-900">Create Custom OneLink</h2>
       </div>
-      <button onclick="closeOneLinkDrawer()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+      <button onclick="closeOneLinkDrawer()"
+        class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
     </div>
 
     <!-- Drawer Body: Split Form + Live Preview -->
     <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
-      
+
       <!-- Left Form Column (7 cols) -->
-      <form id="oneLinkForm" onsubmit="saveOneLink(event)" class="lg:col-span-7 p-6 space-y-6 border-b lg:border-b-0 lg:border-r border-slate-200">
+      <form id="oneLinkForm" onsubmit="saveOneLink(event)"
+        class="lg:col-span-7 p-6 space-y-6 border-b lg:border-b-0 lg:border-r border-slate-200">
         <input type="hidden" id="editLinkId" />
 
         <!-- Section 1: Domain & Slug -->
         <div class="space-y-4">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">1</span>
+            <span
+              class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">1</span>
             <span>Link Identity & Branded Domain</span>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Link Name (Quản lý nội bộ)</label>
-            <input type="text" id="fLinkName" required oninput="updateLivePreview()" placeholder="Ví dụ: Mở Thẻ Tín Dụng Online - Zalo Campaign" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="fLinkName" required oninput="updateLivePreview()"
+              placeholder="Ví dụ: Mở Thẻ Tín Dụng Online - Zalo Campaign"
+              class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Domain (Base hoặc Branded)</label>
-              <select id="fDomain" onchange="updateLivePreview()" class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <select id="fDomain" onchange="updateLivePreview()"
+                class="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <!-- Populated dynamically -->
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Slug (`/:slug`)</label>
-              <input type="text" id="fSlug" required oninput="updateLivePreview()" placeholder="card-apply" class="w-full px-3.5 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fSlug" required oninput="updateLivePreview()" placeholder="card-apply"
+                class="w-full px-3.5 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
         </div>
@@ -454,44 +530,55 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
         <!-- Section 2: Deep Linking & Redirection -->
         <div class="space-y-4">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">2</span>
+            <span
+              class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">2</span>
             <span>Deep Linking & Redirection</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">URI Scheme</label>
-              <input type="text" id="fUriScheme" value="aka" oninput="updateLivePreview()" placeholder="aka" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fUriScheme" value="aka" oninput="updateLivePreview()" placeholder="aka"
+                class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Deep Link Value (`aka_dp` / `default_deeplink_url`)</label>
-              <input type="text" id="fDeeplinkUrl" oninput="updateLivePreview()" placeholder="aka://banking/card-apply" class="w-full px-3.5 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Deep Link Value (`aka_dp` /
+                `default_deeplink_url`)</label>
+              <input type="text" id="fDeeplinkUrl" oninput="updateLivePreview()" placeholder="aka://banking/card-apply"
+                class="w-full px-3.5 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
           <!-- Force Deeplink Toggle -->
           <label class="flex items-start gap-3 p-3 rounded-xl bg-indigo-50/60 border border-indigo-100 cursor-pointer">
-            <input type="checkbox" id="fForceDeeplink" checked onchange="updateLivePreview()" class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
+            <input type="checkbox" id="fForceDeeplink" checked onchange="updateLivePreview()"
+              class="mt-0.5 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" />
             <div class="text-xs">
-              <div class="font-semibold text-slate-900">Force Deeplink (<code class="font-mono text-indigo-600">aka_force_deeplink=true</code>)</div>
-              <div class="text-slate-600 mt-0.5">Ép mở custom URI scheme ngay trên Zalo/Facebook In-App Browser và Mobile Browser trước khi fallback về Store.</div>
+              <div class="font-semibold text-slate-900">Force Deeplink (<code
+                  class="font-mono text-indigo-600">aka_force_deeplink=true</code>)</div>
+              <div class="text-slate-600 mt-0.5">Ép mở custom URI scheme ngay trên Zalo/Facebook In-App Browser và
+                Mobile Browser trước khi fallback về Store.</div>
             </div>
           </label>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">iOS App Store URL</label>
-              <input type="url" id="fIosStore" value="https://apps.apple.com/vn/app/id123456789" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="url" id="fIosStore" value="https://apps.apple.com/vn/app/id123456789"
+                class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Android Play Store URL</label>
-              <input type="url" id="fAndroidStore" value="https://play.google.com/store/apps/details?id=com.akadigital.banking" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="url" id="fAndroidStore"
+                value="https://play.google.com/store/apps/details?id=com.akadigital.banking"
+                class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Desktop / Web Fallback URL</label>
-            <input type="url" id="fWebFallback" value="https://akadigital.net" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="url" id="fWebFallback" value="https://akadigital.net"
+              class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
 
@@ -500,33 +587,40 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
         <!-- Section 3: Attribution & Campaign Parameters -->
         <div class="space-y-4">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">3</span>
+            <span
+              class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">3</span>
             <span>Attribution & Campaign Tracking</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Media Source (`pid` / `utm_source`)</label>
-              <input type="text" id="fMediaSource" oninput="updateLivePreview()" placeholder="zalo_oa" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fMediaSource" oninput="updateLivePreview()" placeholder="zalo_oa"
+                class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Channel (`af_channel` / `utm_medium`)</label>
-              <input type="text" id="fChannel" oninput="updateLivePreview()" placeholder="social_message" class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Channel (`af_channel` /
+                `utm_medium`)</label>
+              <input type="text" id="fChannel" oninput="updateLivePreview()" placeholder="social_message"
+                class="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Campaign (`c`)</label>
-              <input type="text" id="fCampaign" oninput="updateLivePreview()" placeholder="credit_card_q4" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fCampaign" oninput="updateLivePreview()" placeholder="credit_card_q4"
+                class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Adset (`af_adset`)</label>
-              <input type="text" id="fAdset" oninput="updateLivePreview()" placeholder="hcm_25_40" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fAdset" oninput="updateLivePreview()" placeholder="hcm_25_40"
+                class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Sub Param 1 (`aka_sub1`)</label>
-              <input type="text" id="fSub1" oninput="updateLivePreview()" placeholder="banner_top" class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" id="fSub1" oninput="updateLivePreview()" placeholder="banner_top"
+                class="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
         </div>
@@ -536,39 +630,49 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
         <!-- Section 4: Social Media OG Tags -->
         <div class="space-y-4">
           <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">4</span>
+            <span
+              class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs flex items-center justify-center font-bold">4</span>
             <span>Social Media Preview (Zalo / Facebook Crawler)</span>
           </div>
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">OG Title</label>
-            <input type="text" id="fOgTitle" oninput="updateLivePreview()" placeholder="Mở thẻ tín dụng AKA Digital - Hoàn tiền 10%" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="fOgTitle" oninput="updateLivePreview()"
+              placeholder="Mở thẻ tín dụng AKA Digital - Hoàn tiền 10%"
+              class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">OG Description</label>
-            <input type="text" id="fOgDesc" oninput="updateLivePreview()" placeholder="Đăng ký online 3 phút, nhận thẻ ảo chi tiêu ngay lập tức." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="text" id="fOgDesc" oninput="updateLivePreview()"
+              placeholder="Đăng ký online 3 phút, nhận thẻ ảo chi tiêu ngay lập tức."
+              class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">OG Image URL</label>
-            <input type="url" id="fOgImage" oninput="updateLivePreview()" placeholder="https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital+Card" class="w-full px-3.5 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input type="url" id="fOgImage" oninput="updateLivePreview()"
+              placeholder="https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital+Card"
+              class="w-full px-3.5 py-2 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
       </form>
 
       <!-- Right Live Preview Column (5 cols) -->
       <div class="lg:col-span-5 bg-slate-50/90 p-6 space-y-6">
-        
+
         <!-- Live Generated OneLink URL -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
               <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Live Tracking URL
             </span>
-            <button type="button" onclick="copyTextValue(document.getElementById('liveGeneratedUrl').textContent, 'Đã copy OneLink URL!')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+            <button type="button"
+              onclick="copyTextValue(document.getElementById('liveGeneratedUrl').textContent, 'Đã copy OneLink URL!')"
+              class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
             </button>
           </div>
-          <div id="liveGeneratedUrl" class="p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-xs break-all leading-relaxed select-all">
+          <div id="liveGeneratedUrl"
+            class="p-3 rounded-xl bg-slate-900 text-emerald-400 font-mono text-xs break-all leading-relaxed select-all">
             https://uat1.ziraael.work.gd/card-apply?aka_force_deeplink=true
           </div>
           <div class="text-[11px] text-slate-500 flex items-center justify-between">
@@ -581,11 +685,15 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
         <div class="space-y-2">
           <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Zalo / Messenger Link Preview</div>
           <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-            <img id="previewOgImg" src="https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital+Banking" onerror="this.src='https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital'" alt="OG Preview" class="w-full h-40 object-cover bg-slate-200" />
+            <img id="previewOgImg" src="https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital+Banking"
+              onerror="this.src='https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Digital'" alt="OG Preview"
+              class="w-full h-40 object-cover bg-slate-200" />
             <div class="p-3.5 space-y-1">
               <div id="previewOgHost" class="text-[11px] font-mono uppercase text-slate-400">uat1.ziraael.work.gd</div>
-              <div id="previewOgTitle" class="text-sm font-bold text-slate-900 line-clamp-1">Mở thẻ tín dụng AKA Digital</div>
-              <div id="previewOgDesc" class="text-xs text-slate-500 line-clamp-2">Đăng ký online 3 phút, nhận thẻ ảo chi tiêu ngay lập tức.</div>
+              <div id="previewOgTitle" class="text-sm font-bold text-slate-900 line-clamp-1">Mở thẻ tín dụng AKA Digital
+              </div>
+              <div id="previewOgDesc" class="text-xs text-slate-500 line-clamp-2">Đăng ký online 3 phút, nhận thẻ ảo chi
+                tiêu ngay lập tức.</div>
             </div>
           </div>
         </div>
@@ -596,11 +704,15 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
           <div class="space-y-2 text-xs">
             <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50">
               <span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-semibold text-[10px]">Zalo iOS</span>
-              <span class="text-slate-600">Universal Link AASA mở thẳng app hoặc hiện trang Interstitial kích hoạt <code class="font-mono text-slate-800">aka://</code>.</span>
+              <span class="text-slate-600">Universal Link AASA mở thẳng app hoặc hiện trang Interstitial kích hoạt <code
+                  class="font-mono text-slate-800">aka://</code>.</span>
             </div>
             <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50">
-              <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold text-[10px]">Android</span>
-              <span class="text-slate-600">App Links mở app qua <code class="font-mono text-slate-800">assetlinks.json</code>; nếu chưa cài app tự gắn <code class="font-mono text-slate-800">referrer=touch_id</code> lên Play Store.</span>
+              <span
+                class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold text-[10px]">Android</span>
+              <span class="text-slate-600">App Links mở app qua <code
+                  class="font-mono text-slate-800">assetlinks.json</code>; nếu chưa cài app tự gắn <code
+                  class="font-mono text-slate-800">referrer=touch_id</code> lên Play Store.</span>
             </div>
           </div>
         </div>
@@ -610,10 +722,12 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
 
     <!-- Drawer Footer -->
     <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
-      <button type="button" onclick="closeOneLinkDrawer()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-100 transition">
+      <button type="button" onclick="closeOneLinkDrawer()"
+        class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-100 transition">
         Hủy
       </button>
-      <button type="submit" form="oneLinkForm" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+      <button type="submit" form="oneLinkForm"
+        class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
         <i data-lucide="check" class="w-4 h-4"></i>
         <span>Lưu OneLink</span>
       </button>
@@ -621,18 +735,22 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
   </aside>
 
   <!-- MODAL: ADD BRANDED DOMAIN -->
-  <div id="addDomainModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+  <div id="addDomainModal"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Add Custom Branded Domain</h3>
-        <button onclick="closeAddDomainModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+        <button onclick="closeAddDomainModal()"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
       <div class="p-6 space-y-5">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">1. Nhập Subdomain thương hiệu của bạn</label>
-          <input type="text" id="newDomainInput" oninput="updateDnsPreviewHint()" placeholder="ví dụ: link.thuonghieu.vn hoặc promo.ziraael.work.gd" class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" id="newDomainInput" oninput="updateDnsPreviewHint()"
+            placeholder="ví dụ: link.thuonghieu.vn hoặc promo.ziraael.work.gd"
+            class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
         <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
@@ -655,20 +773,25 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
             </div>
           </div>
           <p class="text-[11px] text-slate-500 leading-relaxed">
-            Sau khi trỏ CNAME, Caddy sẽ gọi <code class="font-mono text-slate-700">/api/internal/check-domain</code> và tự động xin chứng chỉ SSL Let's Encrypt ngay lần truy cập đầu tiên.
+            Sau khi trỏ CNAME, Caddy sẽ gọi <code class="font-mono text-slate-700">/api/internal/check-domain</code> và
+            tự động xin chứng chỉ SSL Let's Encrypt ngay lần truy cập đầu tiên.
           </p>
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-2">
-          <button type="button" onclick="closeAddDomainModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">Hủy</button>
-          <button type="button" onclick="addNewDomain()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Thêm & Kiểm tra DNS</button>
+          <button type="button" onclick="closeAddDomainModal()"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">Hủy</button>
+          <button type="button" onclick="addNewDomain()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Thêm
+            & Kiểm tra DNS</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL: QR CODE PREVIEW -->
-  <div id="qrModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+  <div id="qrModal"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-6 text-center space-y-4">
       <div class="flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">OneLink QR Code</span>
@@ -680,108 +803,78 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
       <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 inline-block">
         <canvas id="qrCanvas"></canvas>
       </div>
-      <div id="qrUrlText" class="text-xs font-mono text-slate-500 break-all bg-slate-50 p-2.5 rounded-xl border border-slate-100"></div>
+      <div id="qrUrlText"
+        class="text-xs font-mono text-slate-500 break-all bg-slate-50 p-2.5 rounded-xl border border-slate-100"></div>
       <div class="flex gap-2">
-        <button onclick="copyTextValue(document.getElementById('qrUrlText').textContent, 'Đã copy link!')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Copy Link</button>
-        <button onclick="downloadQrPng()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Tải ảnh PNG</button>
+        <button onclick="copyTextValue(document.getElementById('qrUrlText').textContent, 'Đã copy link!')"
+          class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Copy
+          Link</button>
+        <button onclick="downloadQrPng()"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Tải
+          ảnh PNG</button>
       </div>
     </div>
   </div>
 
   <script>
     // --- Initial Seed State (Synced with user's actual setup) ---
-    const DEFAULT_DOMAINS = [
-      {
-        id: 'dom-base',
-        domain: 'go.akadigital.net',
-        cnameTarget: 'Primary A Record (34.45.254.176)',
-        isPrimary: true,
-        dnsVerified: true,
-        sslStatus: 'active',
-        sslProvider: 'Certbot / Nginx :8443',
-      },
-      {
-        id: 'dom-uat1',
-        domain: 'uat1.ziraael.work.gd',
-        cnameTarget: 'go.akadigital.net',
-        isPrimary: false,
-        dnsVerified: true,
-        sslStatus: 'active',
-        sslProvider: "Let's Encrypt (Caddy On-Demand)",
-      },
-    ];
+    let links = [];
+    let domains = [];
 
-    const DEFAULT_LINKS = [
-      {
-        id: 'lnk-1',
-        name: 'Mở Thẻ Tín Dụng Online (Branded)',
-        domain: 'uat1.ziraael.work.gd',
-        slug: 'card-apply',
-        uriScheme: 'aka',
-        deeplinkUrl: 'aka://banking/card-apply',
+    // Mapping dữ liệu từ PostgreSQL sang format của UI
+    function mapDbLinkToUi(row) {
+      return {
+        id: row.id,
+        name: row.og_title || row.app_name || row.slug,
+        domain: 'uat1.ziraael.work.gd', // hoặc chọn từ danh sách domains
+        slug: row.slug,
+        deeplink: row.default_deeplink_url || '',
+        scheme: row.uri_scheme || 'aka',
         forceDeeplink: true,
-        iosStoreUrl: 'https://apps.apple.com/vn/app/id123456789',
-        androidStoreUrl: 'https://play.google.com/store/apps/details?id=com.akadigital.banking',
-        webFallbackUrl: 'https://akadigital.net',
-        mediaSource: 'chrome_test',
-        channel: 'zalo_oa',
-        campaign: 'card_onboarding_2026',
-        adset: 'tier1_cities',
-        sub1: 'cta_banner',
-        ogTitle: 'Mở thẻ tín dụng AKA Digital - Hoàn tiền 10%',
-        ogDesc: 'Đăng ký online 3 phút, nhận thẻ ảo chi tiêu ngay lập tức.',
-        ogImage: 'https://placehold.co/600x315/1e1b4b/ffffff?text=AKA+Card+Apply',
-        clicks: 8420,
-        installs: 1945,
-        isActive: true,
-      },
-      {
-        id: 'lnk-2',
-        name: 'Ưu đãi Chuyển tiền Quốc tế',
-        domain: 'go.akadigital.net',
-        slug: 'fx-transfer',
-        uriScheme: 'aka',
-        deeplinkUrl: 'aka://banking/fx-transfer',
-        forceDeeplink: true,
-        iosStoreUrl: 'https://apps.apple.com/vn/app/id123456789',
-        androidStoreUrl: 'https://play.google.com/store/apps/details?id=com.akadigital.banking',
-        webFallbackUrl: 'https://akadigital.net',
-        mediaSource: 'facebook_ads',
-        channel: 'paid_social',
-        campaign: 'fx_zero_fee',
-        adset: 'lookalike_buyers',
-        sub1: 'video_15s',
-        ogTitle: 'Chuyển tiền quốc tế 0đ phí tại AKA Digital',
-        ogDesc: 'Tỷ giá ưu đãi thời gian thực, nhận tiền chỉ sau 5 phút.',
-        ogImage: 'https://placehold.co/600x315/0f172a/38bdf8?text=AKA+FX+Transfer',
-        clicks: 4190,
-        installs: 982,
-        isActive: true,
-      },
-      {
-        id: 'lnk-3',
-        name: 'Tải App Chung (Universal QR)',
-        domain: 'uat1.ziraael.work.gd',
-        slug: 'download',
-        uriScheme: 'aka',
-        deeplinkUrl: 'aka://banking/home',
-        forceDeeplink: false,
-        iosStoreUrl: 'https://apps.apple.com/vn/app/id123456789',
-        androidStoreUrl: 'https://play.google.com/store/apps/details?id=com.akadigital.banking',
-        webFallbackUrl: 'https://akadigital.net',
-        mediaSource: 'offline_standee',
-        channel: 'qr_branch',
-        campaign: 'branch_rollout',
-        adset: 'hcm_branches',
-        sub1: 'counter_qr',
-        ogTitle: 'Tải ứng dụng AKA Digital Banking',
-        ogDesc: 'Ngân hàng số thế hệ mới dành riêng cho bạn.',
-        ogImage: 'https://placehold.co/600x315/312e81/ffffff?text=AKA+Digital+App',
-        clicks: 2210,
-        installs: 485,
-        isActive: true,
-      },
-    ];
+        pid: row.default_media_source || 'organic',
+        campaign: row.default_campaign || '',
+        iosStore: row.ios_store_url || '',
+        androidStore: row.android_store_url || '',
+        webFallback: row.web_fallback_url || '',
+        ogTitle: row.og_title || '',
+        ogDesc: row.og_description || '',
+        clicks: Number(row.clicks || 0),
+        installs: Number(row.installs || 0),
+        active: row.is_active !== false
+      };
+    }
+
+    async function loadDashboardData() {
+      try {
+        const [linksRes, domainsRes] = await Promise.all([
+          fetch('/api/admin/links', { credentials: 'include' }),
+          fetch('/api/admin/domains', { credentials: 'include' })
+        ]);
+
+        if (linksRes.ok) {
+          const dbLinks = await linksRes.json();
+          links = dbLinks.map(mapDbLinkToUi);
+        }
+
+        if (domainsRes.ok) {
+          const dbDomains = await domainsRes.json();
+          domains = dbDomains.map(d => ({
+            domain: d.domain,
+            target: d.target_cname || 'go.akadigital.net',
+            verified: Boolean(d.dns_verified),
+            ssl: d.ssl_status || (d.dns_verified ? 'active' : 'pending')
+          }));
+        }
+
+        renderLinks();
+        renderDomains();
+      } catch (err) {
+        console.error('Lỗi tải dữ liệu dashboard:', err);
+      }
+    }
+
+    // Gọi khi load trang thay vì dùng mock data
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
 
     let state = {
       activeTab: 'onelink',
@@ -809,8 +902,8 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
         type === 'error'
           ? 'bg-rose-600 text-white'
           : type === 'info'
-          ? 'bg-slate-800 text-white'
-          : 'bg-emerald-600 text-white';
+            ? 'bg-slate-800 text-white'
+            : 'bg-emerald-600 text-white';
       toast.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
       toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4"></i><span>${message}</span>`;
       container.appendChild(toast);
@@ -966,11 +1059,10 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
             <td class="py-4 px-5">
               <div class="font-semibold text-slate-900 flex items-center gap-2">
                 <span>${link.name}</span>
-                ${
-                  isBranded
-                    ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Branded</span>`
-                    : ''
-                }
+                ${isBranded
+              ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Branded</span>`
+              : ''
+            }
               </div>
               <div class="flex items-center gap-2 mt-1">
                 <span class="text-xs font-mono text-indigo-600 bg-indigo-50/70 px-2 py-0.5 rounded-md truncate max-w-xs">https://${link.domain}/${link.slug}</span>
@@ -981,11 +1073,10 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
             </td>
             <td class="py-4 px-4">
               <div class="text-xs font-mono text-slate-700">${link.deeplinkUrl || `${link.uriScheme}://${link.slug}`}</div>
-              ${
-                link.forceDeeplink
-                  ? `<span class="inline-block mt-1 text-[10px] font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">force_deeplink=true</span>`
-                  : `<span class="inline-block mt-1 text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">store_redirect</span>`
-              }
+              ${link.forceDeeplink
+              ? `<span class="inline-block mt-1 text-[10px] font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">force_deeplink=true</span>`
+              : `<span class="inline-block mt-1 text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">store_redirect</span>`
+            }
             </td>
             <td class="py-4 px-4">
               <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-slate-100 text-slate-700">
@@ -998,11 +1089,10 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
               <div class="text-emerald-600 mt-0.5">${(link.installs || 0).toLocaleString()} <span class="text-slate-400 font-sans">installs</span></div>
             </td>
             <td class="py-4 px-4 text-center">
-              <button onclick="toggleLinkStatus('${link.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition ${
-                link.isActive
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-500 border border-slate-200'
-              }">
+              <button onclick="toggleLinkStatus('${link.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition ${link.isActive
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-slate-100 text-slate-500 border border-slate-200'
+            }">
                 <span class="w-1.5 h-1.5 rounded-full ${link.isActive ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
                 ${link.isActive ? 'Active' : 'Paused'}
               </button>
@@ -1038,43 +1128,39 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
             <td class="py-4 px-5">
               <div class="font-mono font-semibold text-slate-900 flex items-center gap-2">
                 <span>${dom.domain}</span>
-                ${
-                  dom.isPrimary
-                    ? `<span class="font-sans text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Default Base</span>`
-                    : `<span class="font-sans text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Branded</span>`
-                }
+                ${dom.isPrimary
+              ? `<span class="font-sans text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Default Base</span>`
+              : `<span class="font-sans text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Branded</span>`
+            }
               </div>
             </td>
             <td class="py-4 px-4 font-mono text-xs text-slate-600">
               <div class="flex items-center gap-1.5">
                 <span>${dom.cnameTarget}</span>
-                ${
-                  !dom.isPrimary
-                    ? `<button onclick="copyTextValue('go.akadigital.net', 'Đã copy CNAME target!')" class="text-slate-400 hover:text-indigo-600"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>`
-                    : ''
-                }
+                ${!dom.isPrimary
+              ? `<button onclick="copyTextValue('go.akadigital.net', 'Đã copy CNAME target!')" class="text-slate-400 hover:text-indigo-600"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>`
+              : ''
+            }
               </div>
             </td>
             <td class="py-4 px-4">
-              ${
-                dom.dnsVerified
-                  ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ${dom.dnsVerified
+              ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> DNS Verified
                     </span>`
-                  : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                       <i data-lucide="clock" class="w-3.5 h-3.5"></i> Pending CNAME
                     </span>`
-              }
+            }
             </td>
             <td class="py-4 px-4">
-              ${
-                dom.sslStatus === 'active'
-                  ? `<div class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
+              ${dom.sslStatus === 'active'
+              ? `<div class="text-xs font-semibold text-emerald-700 flex items-center gap-1.5">
                       <i data-lucide="lock" class="w-3.5 h-3.5"></i> Active SSL
                     </div>
                     <div class="text-[11px] text-slate-400 mt-0.5">${dom.sslProvider}</div>`
-                  : `<div class="text-xs font-medium text-slate-500">Awaiting DNS Verification</div>`
-              }
+              : `<div class="text-xs font-medium text-slate-500">Awaiting DNS Verification</div>`
+            }
             </td>
             <td class="py-4 px-4 text-xs">
               <div class="flex items-center gap-2">
@@ -1084,10 +1170,9 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
               </div>
             </td>
             <td class="py-4 px-5 text-right">
-              ${
-                dom.isPrimary
-                  ? `<span class="text-xs text-slate-400 italic">System Managed</span>`
-                  : `<div class="inline-flex items-center gap-2">
+              ${dom.isPrimary
+              ? `<span class="text-xs text-slate-400 italic">System Managed</span>`
+              : `<div class="inline-flex items-center gap-2">
                       <button onclick="verifyDomainDns('${dom.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
                         ${dom.dnsVerified ? 'Re-check SSL' : 'Verify DNS & SSL'}
                       </button>
@@ -1095,7 +1180,7 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
                       </button>
                     </div>`
-              }
+            }
             </td>
           </tr>`;
         })
@@ -1378,4 +1463,5 @@ app.post('/api/domains/:domain/verify', async (req, res) => {
     });
   </script>
 </body>
+
 </html>

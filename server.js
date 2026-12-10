@@ -575,7 +575,17 @@ app.use('/dashboard', requireDashboardAuth, express.static(path.join(__dirname, 
 // Lấy danh sách OneLinks
 app.get('/api/admin/links', requireDashboardAuth, async (req, res) => {
     try {
-        const { rows } = await pool.query('SELECT * FROM links ORDER BY created_at DESC');
+        const { rows } = await pool.query(`
+            SELECT l.*,
+                   COALESCE(t.clicks, 0) AS clicks
+            FROM links l
+            LEFT JOIN (
+                SELECT slug, COUNT(*)::int AS clicks
+                FROM touch_logs
+                GROUP BY slug
+            ) t ON t.slug = l.slug
+            ORDER BY l.id ASC
+        `);
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
