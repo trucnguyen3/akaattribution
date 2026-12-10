@@ -725,7 +725,10 @@ app.get('/:slug', async (req, res) => {
             query: q,
         });
 
-        if (deviceInfo.isInAppBrowser && deviceInfo.platform !== 'desktop') {
+        const shouldUseInterstitial =
+            deviceInfo.platform !== 'desktop' && (deviceInfo.isInAppBrowser || akaForceDeeplink);
+
+        if (shouldUseInterstitial) {
             const html = renderInterstitialHtml({
                 title: link.og_title || link.app_name,
                 description: link.og_description,
