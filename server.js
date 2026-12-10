@@ -545,9 +545,6 @@ app.get('/api/internal/check-domain', async (req, res) => {
     return rows.length > 0 ? res.status(200).send('OK') : res.status(403).send('Forbidden');
 });
 
-const path = require('path');
-const dns = require('dns').promises;
-
 // --- 1. Middleware bảo vệ Dashboard (Basic Auth) ---
 function requireDashboardAuth(req, res, next) {
     const authHeader = req.headers.authorization || '';
