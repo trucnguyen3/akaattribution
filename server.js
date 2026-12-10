@@ -200,6 +200,8 @@ function renderInterstitialHtml({
 </html>`;
 }
 
+app.get('/', (req, res) => res.redirect('/dashboard'));
+
 // --- Health & Well-Known Endpoints ---
 
 app.get('/health', async (req, res) => {
@@ -562,8 +564,6 @@ function requireDashboardAuth(req, res, next) {
     res.setHeader('WWW-Authenticate', 'Basic realm="AKA OneLink Dashboard"');
     return res.status(401).send('Authentication required');
 }
-
-app.get('/', (req, res) => res.redirect('/dashboard'));
 
 // --- 2. Mở public UI tại /dashboard (hoặc /) ---
 app.use('/dashboard', requireDashboardAuth, express.static(path.join(__dirname, 'public')));
