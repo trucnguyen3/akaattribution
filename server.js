@@ -595,49 +595,84 @@ app.get('/api/admin/links', requireDashboardAuth, async (req, res) => {
 // Tạo / cập nhật OneLink
 app.post('/api/admin/links', requireDashboardAuth, async (req, res) => {
     const {
-        slug, app_name, uri_scheme, default_deeplink_url,
-        ios_store_url, android_store_url, web_fallback_url,
-        og_title, og_description, og_image_url,
-        default_media_source, default_campaign,
-        ios_team_id, app_id, android_sha256
-    } = req.body;
+        slug,
+        app_id,
+        app_name,
+        ios_store_url,
+        android_store_url,
+        web_fallback_url,
+        uri_scheme,
+        ios_team_id,
+        android_sha256,
+        default_media_source,
+        default_campaign,
+        default_channel,
+        default_deeplink_url,
+        sub_param_1,
+    } = req.body || {};
+
+    if (!slug) {
+        return res.status(400).json({ error: 'slug is required' });
+    }
 
     try {
         const { rows } = await pool.query(
             `INSERT INTO links (
-                slug, app_name, uri_scheme, default_deeplink_url,
-                ios_store_url, android_store_url, web_fallback_url,
-                og_title, og_description, og_image_url,
-                default_media_source, default_campaign,
-                ios_team_id, app_id, android_sha256, is_active
-            ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,TRUE)
+                slug,
+                app_id,
+                app_name,
+                ios_store_url,
+                android_store_url,
+                web_fallback_url,
+                uri_scheme,
+                ios_team_id,
+                android_sha256,
+                default_media_source,
+                default_campaign,
+                default_channel,
+                default_deeplink_url,
+                sub_param_1,
+                is_active
+            ) VALUES (
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, TRUE
+            )
             ON CONFLICT (slug) DO UPDATE SET
-                app_name = EXCLUDED.app_name,
-                uri_scheme = EXCLUDED.uri_scheme,
-                default_deeplink_url = EXCLUDED.default_deeplink_url,
-                ios_store_url = EXCLUDED.ios_store_url,
-                android_store_url = EXCLUDED.android_store_url,
-                web_fallback_url = EXCLUDED.web_fallback_url,
-                og_title = EXCLUDED.og_title,
-                og_description = EXCLUDED.og_description,
-                og_image_url = EXCLUDED.og_image_url,
-                default_media_source = EXCLUDED.default_media_source,
-                default_campaign = EXCLUDED.default_campaign,
-                ios_team_id = EXCLUDED.ios_team_id,
-                app_id = EXCLUDED.app_id,
-                android_sha256 = EXCLUDED.android_sha256
+                app_id = COALESCE(EXCLUDED.app_id, links.app_id),
+                app_name = COALESCE(EXCLUDED.app_name, links.app_name),
+                ios_store_url = COALESCE(EXCLUDED.ios_store_url, links.ios_store_url),
+                android_store_url = COALESCE(EXCLUDED.android_store_url, links.android_store_url),
+                web_fallback_url = COALESCE(EXCLUDED.web_fallback_url, links.web_fallback_url),
+                uri_scheme = COALESCE(EXCLUDED.uri_scheme, links.uri_scheme),
+                ios_team_id = COALESCE(EXCLUDED.ios_team_id, links.ios_team_id),
+                android_sha256 = COALESCE(EXCLUDED.android_sha256, links.android_sha256),
+                default_media_source = COALESCE(EXCLUDED.default_media_source, links.default_media_source),
+                default_campaign = COALESCE(EXCLUDED.default_campaign, links.default_campaign),
+                default_channel = COALESCE(EXCLUDED.default_channel, links.default_channel),
+                default_deeplink_url = COALESCE(EXCLUDED.default_deeplink_url, links.default_deeplink_url),
+                sub_param_1 = COALESCE(EXCLUDED.sub_param_1, links.sub_param_1),
+                is_active = TRUE
             RETURNING *`,
             [
-                slug, app_name, uri_scheme, default_deeplink_url,
-                ios_store_url, android_store_url, web_fallback_url,
-                og_title, og_description, og_image_url,
-                default_media_source, default_campaign,
-                ios_team_id, app_id, android_sha256
+                slug,
+                app_id || process.env.IOS_BUNDLE_ID || 'com.ios.aka-banking',
+                app_name || slug,
+                ios_store_url || 'https://apps.apple.com',
+                android_store_url || 'https://play.google.com/store/apps',
+                web_fallback_url || 'https://akadigital.net',
+                uri_scheme || 'aka',
+                ios_team_id || process.env.IOS_TEAM_ID || null,
+                android_sha256 || null,
+                default_media_source || 'organic',
+                default_campaign || null,
+                default_channel || null,
+                default_deeplink_url || null,
+                sub_param_1 || null,
             ]
         );
-        res.json(rows[0]);
+        return res.json(rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('POST /api/admin/links error:', err);
+        return res.status(500).json({ error: err.message });
     }
 });
 
