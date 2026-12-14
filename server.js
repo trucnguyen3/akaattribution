@@ -750,6 +750,8 @@ app.post('/api/admin/domains/:domain/verify', requireDashboardAuth, async (req, 
 // --- Main Redirect & Touch Tracking Route ---
 
 app.get('/:slug', async (req, res) => {
+    const q = req.query;
+    
     const advertisingId = normalizeId(q.advertising_id || q.gaid || null);
     const idfa = normalizeId(q.idfa || null);
     const idfv = normalizeId(q.idfv || q.aka_idfv || null);
