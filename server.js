@@ -217,52 +217,101 @@ app.get('/health', async (req, res) => {
 app.get('/.well-known/apple-app-site-association', async (req, res) => {
     try {
         const { rows } = await pool.query(
-            'SELECT app_id, ios_team_id FROM links WHERE is_active = TRUE AND ios_team_id IS NOT NULL LIMIT 1'
+            `SELECT slug, app_id, ios_team_id
+             FROM links
+             WHERE is_active = TRUE AND app_id IS NOT NULL AND app_id <> ''`
         );
-        const teamId = rows[0]?.ios_team_id || process.env.IOS_TEAM_ID || 'TEAMID1234';
-        const bundleId = rows[0]?.app_id || process.env.IOS_BUNDLE_ID || 'com.akadigital.banking';
+
+        const defaultTeamId = process.env.IOS_TEAM_ID || 'TEAMID1234';
+        const detailsMap = new Map();
+
+        for (const row of rows) {
+            const teamId = (row.ios_team_id || defaultTeamId).trim();
+            const bundleId = row.app_id.trim();
+            if (!teamId || !bundleId) continue;
+
+            const appID = `${teamId}.${bundleId}`;
+            const slugPath = row.slug ? `/${row.slug.replace(/^\/+/, '')}*` : '/*';
+
+            if (!detailsMap.has(appID)) {
+                detailsMap.set(appID, {
+                    appID,
+                    paths: new Set(),
+                });
+            }
+            detailsMap.get(appID).paths.add(slugPath);
+        }
+
+        let details = Array.from(detailsMap.values()).map((item) => ({
+            appID: item.appID,
+            paths: Array.from(item.paths),
+        }));
+
+        // Fallback nếu DB chưa có bản ghi active nào
+        if (details.length === 0) {
+            const fallbackBundle = process.env.IOS_BUNDLE_ID || 'com.akadigital.banking';
+            details = [
+                {
+                    appID: `${defaultTeamId}.${fallbackBundle}`,
+                    paths: ['/*'],
+                },
+            ];
+        }
 
         res.setHeader('Content-Type', 'application/json');
-        res.json({
+        return res.json({
             applinks: {
                 apps: [],
-                details: [
-                    {
-                        appID: `${teamId}.${bundleId}`,
-                        paths: ['/*'],
-                    },
-                ],
+                details,
             },
         });
     } catch (err) {
-        res.status(500).json({ error: 'Failed to load AASA' });
+        console.error('Failed to load AASA:', err);
+        return res.status(500).json({ error: 'Failed to load AASA' });
     }
 });
 
 app.get('/.well-known/assetlinks.json', async (req, res) => {
     try {
         const { rows } = await pool.query(
-            'SELECT app_id, android_sha256 FROM links WHERE is_active = TRUE AND android_sha256 IS NOT NULL LIMIT 1'
+            `SELECT DISTINCT app_id, android_sha256
+             FROM links
+             WHERE is_active = TRUE
+               AND app_id IS NOT NULL AND app_id <> ''
+               AND android_sha256 IS NOT NULL AND android_sha256 <> ''`
         );
-        const packageName = rows[0]?.app_id || process.env.ANDROID_PACKAGE_NAME || 'com.akadigital.banking';
-        const sha256 =
-            rows[0]?.android_sha256 ||
-            process.env.ANDROID_SHA256 ||
-            '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00';
+
+        let statements = rows.map((row) => ({
+            relation: ['delegate_permission/common.handle_all_urls'],
+            target: {
+                namespace: 'android_app',
+                package_name: row.app_id.trim(),
+                sha256_cert_fingerprints: [row.android_sha256.trim()],
+            },
+        }));
+
+        // Fallback nếu chưa có app nào cấu hình android_sha256 trong DB
+        if (statements.length === 0 && process.env.ANDROID_PACKAGE_NAME) {
+            statements = [
+                {
+                    relation: ['delegate_permission/common.handle_all_urls'],
+                    target: {
+                        namespace: 'android_app',
+                        package_name: process.env.ANDROID_PACKAGE_NAME,
+                        sha256_cert_fingerprints: [
+                            process.env.ANDROID_SHA256 ||
+                                '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00',
+                        ],
+                    },
+                },
+            ];
+        }
 
         res.setHeader('Content-Type', 'application/json');
-        res.json([
-            {
-                relation: ['delegate_permission/common.handle_all_urls'],
-                target: {
-                    namespace: 'android_app',
-                    package_name: packageName,
-                    sha256_cert_fingerprints: [sha256],
-                },
-            },
-        ]);
+        return res.json(statements);
     } catch (err) {
-        res.status(500).json({ error: 'Failed to load assetlinks.json' });
+        console.error('Failed to load assetlinks.json:', err);
+        return res.status(500).json({ error: 'Failed to load assetlinks.json' });
     }
 });
 
