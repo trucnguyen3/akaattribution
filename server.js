@@ -593,13 +593,20 @@ app.get('/api/admin/links', requireDashboardAuth, async (req, res) => {
     try {
         const { rows } = await pool.query(`
             SELECT l.*,
-                   COALESCE(t.clicks, 0) AS clicks
+                   COALESCE(t.clicks, 0)   AS clicks,
+                   COALESCE(i.installs, 0) AS installs
             FROM links l
             LEFT JOIN (
                 SELECT slug, COUNT(*)::int AS clicks
                 FROM touch_logs
                 GROUP BY slug
             ) t ON t.slug = l.slug
+            LEFT JOIN (
+                SELECT tl.slug, COUNT(*)::int AS installs
+                FROM install_attributions ia
+                JOIN touch_logs tl ON tl.touch_id = ia.attributed_touch_id
+                GROUP BY tl.slug
+            ) i ON i.slug = l.slug
             ORDER BY l.id ASC
         `);
         res.json(rows);
@@ -793,7 +800,6 @@ app.get('/:slug', async (req, res) => {
 
         // 2. Bóc tách thông tin thiết bị & tham số chiến dịch
         const deviceInfo = parseDeviceInfo(ua);
-        const q = req.query;
         const akaForceDeeplink = q.aka_force_deeplink === 'true';
 
         const mediaSource = q.aka_media_source || q.pid || q.utm_source || link.default_media_source || 'direct';
@@ -817,9 +823,6 @@ app.get('/:slug', async (req, res) => {
         const subParam5 = q.aka_sub5 || q.af_sub5 || link.sub_param_5 || null;
 
         const deeplinkUrl = q.aka_dp || q.af_dp || q.deep_link_value || link.default_deeplink_url || null;
-        const advertisingId = q.advertising_id || q.gaid || null;
-        const idfa = q.idfa || null;
-        const oaid = q.oaid || null;
 
         const touchId = uuidv4();
         const fingerprintHash = buildFingerprintHash(
