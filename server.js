@@ -280,10 +280,6 @@ app.get('/.well-known/assetlinks.json', async (req, res) => {
 // --- SDK API: Install / First Open Attribution ---
 
 app.post('/api/v1/install', async (req, res) => {
-    const cleanAdvertisingId = normalizeId(advertising_id);
-    const cleanIdfa = normalizeId(idfa);
-    const cleanIdfv = normalizeId(idfv);
-    
     const {
         device_uid,
         customer_user_id = null,
@@ -317,6 +313,10 @@ app.post('/api/v1/install', async (req, res) => {
     if (!device_uid || !platform) {
         return res.status(400).json({ error: 'device_uid and platform are required' });
     }
+
+    const cleanAdvertisingId = normalizeId(advertising_id);
+    const cleanIdfa = normalizeId(idfa);
+    const cleanIdfv = normalizeId(idfv);
 
     const ip = getClientIp(req);
     const installId = uuidv4();
@@ -751,7 +751,7 @@ app.post('/api/admin/domains/:domain/verify', requireDashboardAuth, async (req, 
 
 app.get('/:slug', async (req, res) => {
     const q = req.query;
-    
+
     const advertisingId = normalizeId(q.advertising_id || q.gaid || null);
     const idfa = normalizeId(q.idfa || null);
     const idfv = normalizeId(q.idfv || q.aka_idfv || null);
