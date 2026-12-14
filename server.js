@@ -200,6 +200,17 @@ function renderInterstitialHtml({
 </html>`;
 }
 
+const UUID_REGEX =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ZERO_UUID = '00000000-0000-0000-0000-000000000000';
+
+function normalizeId(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed === ZERO_UUID) return null;
+    return UUID_REGEX.test(trimmed) ? trimmed.toUpperCase() : null;
+}
+
 app.get('/', (req, res) => res.redirect('/dashboard'));
 
 // --- Health & Well-Known Endpoints ---
@@ -269,6 +280,10 @@ app.get('/.well-known/assetlinks.json', async (req, res) => {
 // --- SDK API: Install / First Open Attribution ---
 
 app.post('/api/v1/install', async (req, res) => {
+    const cleanAdvertisingId = normalizeId(advertising_id);
+    const cleanIdfa = normalizeId(idfa);
+    const cleanIdfv = normalizeId(idfv);
+    
     const {
         device_uid,
         customer_user_id = null,
@@ -349,17 +364,18 @@ app.post('/api/v1/install', async (req, res) => {
         }
 
         // 2. Đối soát qua ID (GAID / IDFA) nếu có
-        if (!matchedTouch && (advertising_id || idfa)) {
+        if (!matchedTouch && (cleanAdvertisingId || cleanIdfa || cleanIdfv)) {
             const idTouchRes = await pool.query(
                 `SELECT * FROM touch_logs
-         WHERE is_blocked = FALSE
-           AND touch_time >= NOW() - INTERVAL '7 days'
-           AND (
-             ($1::text IS NOT NULL AND advertising_id = $1)
-             OR ($2::text IS NOT NULL AND idfa = $2)
-           )
-         ORDER BY touch_time DESC LIMIT 1`,
-                [advertising_id, idfa]
+                WHERE is_blocked = FALSE
+                AND touch_time >= NOW() - INTERVAL '7 days'
+                AND (
+                    ($1::text IS NOT NULL AND UPPER(TRIM(advertising_id)) = $1)
+                    OR ($2::text IS NOT NULL AND UPPER(TRIM(idfa)) = $2)
+                    OR ($3::text IS NOT NULL AND UPPER(TRIM(idfv)) = $3)
+                )
+                ORDER BY touch_time DESC LIMIT 1`,
+                [cleanAdvertisingId, cleanIdfa, cleanIdfv]
             );
             if (idTouchRes.rows.length > 0) {
                 matchedTouch = idTouchRes.rows[0];
@@ -734,6 +750,11 @@ app.post('/api/admin/domains/:domain/verify', requireDashboardAuth, async (req, 
 // --- Main Redirect & Touch Tracking Route ---
 
 app.get('/:slug', async (req, res) => {
+    const advertisingId = normalizeId(q.advertising_id || q.gaid || null);
+    const idfa = normalizeId(q.idfa || null);
+    const idfv = normalizeId(q.idfv || q.aka_idfv || null);
+    const oaid = q.oaid || null;
+    
     const { slug } = req.params;
     if (slug === 'favicon.ico' || slug === 'robots.txt') {
         return res.status(204).end();
@@ -825,6 +846,8 @@ app.get('/:slug', async (req, res) => {
             sub_param_4: subParam4,
             sub_param_5: subParam5,
             deeplink_url: deeplinkUrl,
+            idfa,
+            idfv,
             ip,
             platform: deviceInfo.platform,
             os_version: deviceInfo.osVersion,
@@ -841,22 +864,22 @@ app.get('/:slug', async (req, res) => {
         // 4. Ghi log vào PostgreSQL
         await pool.query(
             `INSERT INTO touch_logs (
-        touch_id, slug, touch_type, engagement_type,
-        partner, media_source, channel, campaign, campaign_id,
-        adset, adset_id, ad, ad_id, ad_type, site_id, sub_site_id, keywords, keyword_id,
-        sub_param_1, sub_param_2, sub_param_3, sub_param_4, sub_param_5,
-        deeplink_url, original_url, http_referrer,
-        ip, user_agent, platform, os_version, device_model, device_type,
-        advertising_id, idfa, oaid, fingerprint_hash
-      ) VALUES (
-        $1, $2, 'click', $3,
-        $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13, $14, $15, $16, $17,
-        $18, $19, $20, $21, $22,
-        $23, $24, $25,
-        $26, $27, $28, $29, $30, $31,
-        $32, $33, $34, $35
-      )`,
+                touch_id, slug, touch_type, engagement_type,
+                partner, media_source, channel, campaign, campaign_id,
+                adset, adset_id, ad, ad_id, ad_type, site_id, sub_site_id, keywords, keyword_id,
+                sub_param_1, sub_param_2, sub_param_3, sub_param_4, sub_param_5,
+                deeplink_url, original_url, http_referrer,
+                ip, user_agent, platform, os_version, device_model, device_type,
+                advertising_id, idfa, idfv, oaid, fingerprint_hash
+            ) VALUES (
+                $1, $2, 'click', $3,
+                $4, $5, $6, $7, $8,
+                $9, $10, $11, $12, $13, $14, $15, $16, $17,
+                $18, $19, $20, $21, $22,
+                $23, $24, $25,
+                $26, $27, $28, $29, $30, $31,
+                $32, $33, $34, $35, $36
+            )`,
             [
                 touchId,
                 slug,
@@ -891,6 +914,7 @@ app.get('/:slug', async (req, res) => {
                 deviceInfo.deviceType,
                 advertisingId,
                 idfa,
+                idfv,
                 oaid,
                 fingerprintHash,
             ]
@@ -1012,13 +1036,13 @@ app.get('/api/admin/touches/latest', requireDashboardAuth, async (req, res) => {
 
   try {
     const { rows } = await pool.query(
-      `SELECT touch_id, slug, platform, os_version, device_model, ip,
-              fingerprint_hash, media_source, campaign, touch_time
-       FROM touch_logs
-       WHERE ${conditions.join(' AND ')}
-       ORDER BY touch_time DESC
-       LIMIT 1`,
-      params
+        `SELECT touch_id, slug, platform, os_version, device_model, ip,
+            idfa, idfv, fingerprint_hash, media_source, campaign, touch_time
+        FROM touch_logs
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY touch_time DESC
+        LIMIT 1`,
+        params
     );
 
     if (rows.length === 0) {
