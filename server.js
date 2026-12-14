@@ -996,6 +996,42 @@ app.post('/api/admin/apps', requireDashboardAuth, async (req, res) => {
   }
 });
 
+app.get('/api/admin/touches/latest', requireDashboardAuth, async (req, res) => {
+  const { slug, platform } = req.query || {};
+  const conditions = ['is_blocked = FALSE'];
+  const params = [];
+
+  if (slug) {
+    params.push(String(slug).trim());
+    conditions.push(`slug = $${params.length}`);
+  }
+  if (platform) {
+    params.push(String(platform).trim().toLowerCase());
+    conditions.push(`platform = $${params.length}`);
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `SELECT touch_id, slug, platform, os_version, device_model, ip,
+              fingerprint_hash, media_source, campaign, touch_time
+       FROM touch_logs
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY touch_time DESC
+       LIMIT 1`,
+      params
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'No matching touch found' });
+    }
+
+    return res.json(rows[0]);
+  } catch (err) {
+    console.error('GET /api/admin/touches/latest error:', err);
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 4010;
 app.listen(PORT, () => {
     console.log(`AKA OneLink server listening on port ${PORT}`);
