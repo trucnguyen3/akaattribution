@@ -818,10 +818,26 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
       localStorage.setItem('aka_custom_apps', JSON.stringify(state.customApps));
     }
 
-    function rebuildAppCatalog() {
+    function rebuildAppCatalog(dbApps = []) {
       const appMap = new Map();
 
-      // 1. Lấy các App từ bảng links trong PostgreSQL
+      // 1. Ưu tiên danh sách App từ bảng `apps` trong PostgreSQL
+      for (const row of dbApps) {
+        const id = (row.app_id || '').trim();
+        if (!id) continue;
+        appMap.set(id, {
+          appId: id,
+          appName: row.app_name || id,
+          uriScheme: row.uri_scheme || 'aka',
+          iosTeamId: row.ios_team_id || 'DRM22J5FX9',
+          androidSha256: row.android_sha256 || '',
+          defaultIosStoreUrl: row.default_ios_store_url || '',
+          defaultAndroidStoreUrl: row.default_android_store_url || '',
+          defaultWebFallbackUrl: row.default_web_fallback_url || '',
+        });
+      }
+
+      // 2. Bổ sung thêm các App đang có trong bảng `links` (nếu chưa có trong `apps`)
       for (const link of state.links) {
         const id = (link.appId || 'com.ios.aka-banking').trim();
         if (!appMap.has(id)) {
@@ -831,18 +847,21 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
             uriScheme: link.uriScheme || 'aka',
             iosTeamId: link.iosTeamId || 'DRM22J5FX9',
             androidSha256: link.androidSha256 || '',
+            defaultIosStoreUrl: link.iosStoreUrl || '',
+            defaultAndroidStoreUrl: link.androidStoreUrl || '',
+            defaultWebFallbackUrl: link.webFallbackUrl || '',
           });
         }
       }
 
-      // 2. Gộp thêm các App user vừa tự thêm ở modal Add App
+      // 3. Gộp thêm customApps local nếu có
       for (const custom of state.customApps) {
         if (!appMap.has(custom.appId)) {
           appMap.set(custom.appId, custom);
         }
       }
 
-      // 3. Fallback mặc định nếu DB hoàn toàn trống
+      // 4. Fallback mặc định nếu trống hoàn toàn
       if (appMap.size === 0) {
         appMap.set('com.ios.aka-banking', {
           appId: 'com.ios.aka-banking',
@@ -850,12 +869,14 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
           uriScheme: 'aka',
           iosTeamId: 'DRM22J5FX9',
           androidSha256: '',
+          defaultIosStoreUrl: 'https://apps.apple.com',
+          defaultAndroidStoreUrl: 'https://play.google.com/store/apps',
+          defaultWebFallbackUrl: 'https://akadigital.net',
         });
       }
 
       state.apps = Array.from(appMap.values());
 
-      // Nếu selectedAppId không còn trong danh sách, reset về 'all'
       if (state.selectedAppId !== 'all' && !appMap.has(state.selectedAppId)) {
         state.selectedAppId = 'all';
       }
@@ -935,24 +956,38 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
       document.getElementById('addAppModal').classList.add('hidden');
     }
 
-    function saveNewApp(event) {
+    async function saveNewApp(event) {
       event.preventDefault();
-      const newApp = {
-        appName: document.getElementById('newAppName').value.trim(),
-        appId: document.getElementById('newAppId').value.trim(),
-        uriScheme: document.getElementById('newAppScheme').value.trim() || 'aka',
-        iosTeamId: document.getElementById('newAppTeamId').value.trim() || 'DRM22J5FX9',
-        androidSha256: document.getElementById('newAppSha256').value.trim(),
+      const payload = {
+        app_name: document.getElementById('newAppName').value.trim(),
+        app_id: document.getElementById('newAppId').value.trim(),
+        uri_scheme: document.getElementById('newAppScheme').value.trim() || 'aka',
+        ios_team_id: document.getElementById('newAppTeamId').value.trim() || 'DRM22J5FX9',
+        android_sha256: document.getElementById('newAppSha256').value.trim() || null,
       };
 
-      state.customApps = state.customApps.filter((a) => a.appId !== newApp.appId);
-      state.customApps.push(newApp);
-      state.selectedAppId = newApp.appId;
-      persistApps();
-      rebuildAppCatalog();
-      renderLinksTable();
-      closeAddAppModal();
-      showToast(`Đã chọn App ${newApp.appName}. Hãy tạo OneLink đầu tiên cho App này!`);
+      try {
+        const res = await fetch('/api/admin/apps', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || 'Không thể lưu App vào PostgreSQL');
+        }
+
+        const savedApp = await res.json();
+        state.selectedAppId = savedApp.app_id;
+        persistApps();
+        closeAddAppModal();
+        showToast(`Đã lưu App "${savedApp.app_name}" vào bảng apps!`);
+        await loadDashboardData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
     }
 
     function mapDbLinkToUi(row) {
@@ -983,9 +1018,10 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
 
     async function loadDashboardData() {
       try {
-        const [domainsRes, linksRes] = await Promise.all([
+        const [domainsRes, linksRes, appsRes] = await Promise.all([
           fetch('/api/admin/domains', { credentials: 'include' }),
           fetch('/api/admin/links', { credentials: 'include' }),
+          fetch('/api/admin/apps', { credentials: 'include' }),
         ]);
 
         if (domainsRes.ok) {
@@ -1009,7 +1045,12 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
           state.links = dbLinks.map(mapDbLinkToUi);
         }
 
-        rebuildAppCatalog();
+        let dbApps = [];
+        if (appsRes.ok) {
+          dbApps = await appsRes.json();
+        }
+
+        rebuildAppCatalog(dbApps);
 
         if (state.activeTab === 'domains') {
           renderDomainsTable();

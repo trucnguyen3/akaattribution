@@ -217,101 +217,52 @@ app.get('/health', async (req, res) => {
 app.get('/.well-known/apple-app-site-association', async (req, res) => {
     try {
         const { rows } = await pool.query(
-            `SELECT slug, app_id, ios_team_id
-             FROM links
-             WHERE is_active = TRUE AND app_id IS NOT NULL AND app_id <> ''`
+            'SELECT app_id, ios_team_id FROM links WHERE is_active = TRUE AND ios_team_id IS NOT NULL LIMIT 1'
         );
-
-        const defaultTeamId = process.env.IOS_TEAM_ID || 'TEAMID1234';
-        const detailsMap = new Map();
-
-        for (const row of rows) {
-            const teamId = (row.ios_team_id || defaultTeamId).trim();
-            const bundleId = row.app_id.trim();
-            if (!teamId || !bundleId) continue;
-
-            const appID = `${teamId}.${bundleId}`;
-            const slugPath = row.slug ? `/${row.slug.replace(/^\/+/, '')}*` : '/*';
-
-            if (!detailsMap.has(appID)) {
-                detailsMap.set(appID, {
-                    appID,
-                    paths: new Set(),
-                });
-            }
-            detailsMap.get(appID).paths.add(slugPath);
-        }
-
-        let details = Array.from(detailsMap.values()).map((item) => ({
-            appID: item.appID,
-            paths: Array.from(item.paths),
-        }));
-
-        // Fallback nếu DB chưa có bản ghi active nào
-        if (details.length === 0) {
-            const fallbackBundle = process.env.IOS_BUNDLE_ID || 'com.akadigital.banking';
-            details = [
-                {
-                    appID: `${defaultTeamId}.${fallbackBundle}`,
-                    paths: ['/*'],
-                },
-            ];
-        }
+        const teamId = rows[0]?.ios_team_id || process.env.IOS_TEAM_ID || 'TEAMID1234';
+        const bundleId = rows[0]?.app_id || process.env.IOS_BUNDLE_ID || 'com.akadigital.banking';
 
         res.setHeader('Content-Type', 'application/json');
-        return res.json({
+        res.json({
             applinks: {
                 apps: [],
-                details,
+                details: [
+                    {
+                        appID: `${teamId}.${bundleId}`,
+                        paths: ['/*'],
+                    },
+                ],
             },
         });
     } catch (err) {
-        console.error('Failed to load AASA:', err);
-        return res.status(500).json({ error: 'Failed to load AASA' });
+        res.status(500).json({ error: 'Failed to load AASA' });
     }
 });
 
 app.get('/.well-known/assetlinks.json', async (req, res) => {
     try {
         const { rows } = await pool.query(
-            `SELECT DISTINCT app_id, android_sha256
-             FROM links
-             WHERE is_active = TRUE
-               AND app_id IS NOT NULL AND app_id <> ''
-               AND android_sha256 IS NOT NULL AND android_sha256 <> ''`
+            'SELECT app_id, android_sha256 FROM links WHERE is_active = TRUE AND android_sha256 IS NOT NULL LIMIT 1'
         );
-
-        let statements = rows.map((row) => ({
-            relation: ['delegate_permission/common.handle_all_urls'],
-            target: {
-                namespace: 'android_app',
-                package_name: row.app_id.trim(),
-                sha256_cert_fingerprints: [row.android_sha256.trim()],
-            },
-        }));
-
-        // Fallback nếu chưa có app nào cấu hình android_sha256 trong DB
-        if (statements.length === 0 && process.env.ANDROID_PACKAGE_NAME) {
-            statements = [
-                {
-                    relation: ['delegate_permission/common.handle_all_urls'],
-                    target: {
-                        namespace: 'android_app',
-                        package_name: process.env.ANDROID_PACKAGE_NAME,
-                        sha256_cert_fingerprints: [
-                            process.env.ANDROID_SHA256 ||
-                                '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00',
-                        ],
-                    },
-                },
-            ];
-        }
+        const packageName = rows[0]?.app_id || process.env.ANDROID_PACKAGE_NAME || 'com.akadigital.banking';
+        const sha256 =
+            rows[0]?.android_sha256 ||
+            process.env.ANDROID_SHA256 ||
+            '00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00';
 
         res.setHeader('Content-Type', 'application/json');
-        return res.json(statements);
+        res.json([
+            {
+                relation: ['delegate_permission/common.handle_all_urls'],
+                target: {
+                    namespace: 'android_app',
+                    package_name: packageName,
+                    sha256_cert_fingerprints: [sha256],
+                },
+            },
+        ]);
     } catch (err) {
-        console.error('Failed to load assetlinks.json:', err);
-        return res.status(500).json({ error: 'Failed to load assetlinks.json' });
+        res.status(500).json({ error: 'Failed to load assetlinks.json' });
     }
 });
 
@@ -986,7 +937,64 @@ app.get('/:slug', async (req, res) => {
     }
 });
 
-app.get
+app.get('/api/admin/apps', requireDashboardAuth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT * FROM apps ORDER BY app_name ASC, id ASC'
+    );
+    return res.json(rows);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/admin/apps', requireDashboardAuth, async (req, res) => {
+  const {
+    app_id,
+    app_name,
+    uri_scheme,
+    ios_team_id,
+    android_sha256,
+    default_ios_store_url,
+    default_android_store_url,
+    default_web_fallback_url,
+  } = req.body || {};
+
+  if (!app_id || !app_name) {
+    return res.status(400).json({ error: 'app_id and app_name are required' });
+  }
+
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO apps (
+         app_id, app_name, uri_scheme, ios_team_id, android_sha256,
+         default_ios_store_url, default_android_store_url, default_web_fallback_url
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (app_id) DO UPDATE SET
+         app_name = EXCLUDED.app_name,
+         uri_scheme = COALESCE(EXCLUDED.uri_scheme, apps.uri_scheme),
+         ios_team_id = COALESCE(EXCLUDED.ios_team_id, apps.ios_team_id),
+         android_sha256 = COALESCE(EXCLUDED.android_sha256, apps.android_sha256),
+         default_ios_store_url = COALESCE(EXCLUDED.default_ios_store_url, apps.default_ios_store_url),
+         default_android_store_url = COALESCE(EXCLUDED.default_android_store_url, apps.default_android_store_url),
+         default_web_fallback_url = COALESCE(EXCLUDED.default_web_fallback_url, apps.default_web_fallback_url)
+       RETURNING *`,
+      [
+        app_id.trim(),
+        app_name.trim(),
+        (uri_scheme || 'aka').trim(),
+        ios_team_id ? ios_team_id.trim() : null,
+        android_sha256 ? android_sha256.trim() : null,
+        default_ios_store_url || null,
+        default_android_store_url || null,
+        default_web_fallback_url || null,
+      ]
+    );
+    return res.json(rows[0]);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
 
 const PORT = process.env.PORT || 4010;
 app.listen(PORT, () => {
