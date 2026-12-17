@@ -642,9 +642,16 @@ app.post('/api/admin/links', requireDashboardAuth, async (req, res) => {
     }
 
     try {
+        const cleanDomain = String(req.body.domain || 'go.akadigital.net')
+            .toLowerCase()
+            .trim()
+            .replace(/^https?:\/\//, '')
+            .replace(/\/.*$/, '') || 'go.akadigital.net';
+
         const { rows } = await pool.query(
             `INSERT INTO links (
                 slug,
+                domain,
                 app_id,
                 app_name,
                 ios_store_url,
@@ -660,9 +667,10 @@ app.post('/api/admin/links', requireDashboardAuth, async (req, res) => {
                 sub_param_1,
                 is_active
             ) VALUES (
-                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, TRUE
+                $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, TRUE
             )
             ON CONFLICT (slug) DO UPDATE SET
+                domain = COALESCE(EXCLUDED.domain, links.domain),
                 app_id = COALESCE(EXCLUDED.app_id, links.app_id),
                 app_name = COALESCE(EXCLUDED.app_name, links.app_name),
                 ios_store_url = COALESCE(EXCLUDED.ios_store_url, links.ios_store_url),
@@ -679,20 +687,21 @@ app.post('/api/admin/links', requireDashboardAuth, async (req, res) => {
                 is_active = TRUE
             RETURNING *`,
             [
-                slug,
-                app_id || process.env.IOS_BUNDLE_ID || 'com.ios.aka-banking',
-                app_name || slug,
-                ios_store_url || 'https://apps.apple.com',
-                android_store_url || 'https://play.google.com/store/apps',
-                web_fallback_url || 'https://akadigital.net',
-                uri_scheme || 'aka',
-                ios_team_id || process.env.IOS_TEAM_ID || null,
-                android_sha256 || null,
-                default_media_source || 'organic',
-                default_campaign || null,
-                default_channel || null,
-                default_deeplink_url || null,
-                sub_param_1 || null,
+                slug,                                                              // $1
+                cleanDomain,                                                       // $2
+                app_id || process.env.IOS_BUNDLE_ID || 'com.ios.aka-banking',      // $3
+                app_name || slug,                                                  // $4
+                ios_store_url || 'https://apps.apple.com',                         // $5
+                android_store_url || 'https://play.google.com/store/apps',         // $6
+                web_fallback_url || 'https://akadigital.net',                      // $7
+                uri_scheme || 'aka',                                               // $8
+                ios_team_id || process.env.IOS_TEAM_ID || null,                    // $9
+                android_sha256 || null,                                            // $10
+                default_media_source || 'organic',                                 // $11
+                default_campaign || null,                                          // $12
+                default_channel || null,                                           // $13
+                default_deeplink_url || null,                                      // $14
+                sub_param_1 || null,                                               // $15
             ]
         );
         return res.json(rows[0]);

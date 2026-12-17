@@ -1033,25 +1033,13 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
     }
 
     function mapDbLinkToUi(row) {
-      const domainMap = JSON.parse(localStorage.getItem('aka_link_domains') || '{}');
-      const linkId = String(row.id);
-      const slug = row.slug;
-      const selectedFilter = document.getElementById('domainFilterSelect')?.value;
-
-      const resolvedDomain =
-        row.domain ||
-        row.custom_domain ||
-        domainMap[`id:${linkId}`] ||
-        domainMap[`slug:${slug}`] ||
-        (selectedFilter && selectedFilter !== 'all' ? selectedFilter : 'go.akadigital.net');
-
       return {
-        id: linkId,
+        id: String(row.id),
         appId: row.app_id || 'com.ios.aka-banking',
-        appName: row.app_name || slug,
-        name: row.app_name || slug,
-        domain: resolvedDomain,
-        slug,
+        appName: row.app_name || row.slug,
+        name: row.app_name || row.slug,
+        domain: row.domain || 'go.akadigital.net',
+        slug: row.slug,
         uriScheme: row.uri_scheme || 'aka',
         iosTeamId: row.ios_team_id || 'DRM22J5FX9',
         androidSha256: row.android_sha256 || '',
@@ -1500,7 +1488,7 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
     async function saveOneLink(event) {
       event.preventDefault();
       const slug = document.getElementById('fSlug').value.trim().replace(/^\/+/, '');
-      const selectedDomain = document.getElementById('fDomain').value.trim();
+      const selectedDomain = document.getElementById('fDomain').value.trim() || 'go.akadigital.net';
       const appId = document.getElementById('fAppId').value.trim();
       const appName = document.getElementById('fAppName').value.trim();
       const matchingApp = state.apps.find((a) => a.appId === appId) || getCurrentSelectedAppObj();
