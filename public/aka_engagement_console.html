@@ -1033,23 +1033,25 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
     }
 
     function mapDbLinkToUi(row) {
-      const selectedFilter = document.getElementById('domainFilterSelect')?.value;
-      const savedLinkDomains = JSON.parse(localStorage.getItem('aka_link_domains') || '{}');
+      const domainMap = JSON.parse(localStorage.getItem('aka_link_domains') || '{}');
       const linkId = String(row.id);
+      const slug = row.slug;
+      const selectedFilter = document.getElementById('domainFilterSelect')?.value;
 
       const resolvedDomain =
         row.domain ||
         row.custom_domain ||
-        savedLinkDomains[linkId] ||
-        (selectedFilter && selectedFilter !== 'all' ? selectedFilter : 'uat1.ziraael.work.gd');
+        domainMap[`id:${linkId}`] ||
+        domainMap[`slug:${slug}`] ||
+        (selectedFilter && selectedFilter !== 'all' ? selectedFilter : 'go.akadigital.net');
 
       return {
         id: linkId,
         appId: row.app_id || 'com.ios.aka-banking',
-        appName: row.app_name || row.slug,
-        name: row.app_name || row.slug,
+        appName: row.app_name || slug,
+        name: row.app_name || slug,
         domain: resolvedDomain,
-        slug: row.slug,
+        slug,
         uriScheme: row.uri_scheme || 'aka',
         iosTeamId: row.ios_team_id || 'DRM22J5FX9',
         androidSha256: row.android_sha256 || '',
@@ -1498,12 +1500,14 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
     async function saveOneLink(event) {
       event.preventDefault();
       const slug = document.getElementById('fSlug').value.trim().replace(/^\/+/, '');
+      const selectedDomain = document.getElementById('fDomain').value.trim();
       const appId = document.getElementById('fAppId').value.trim();
       const appName = document.getElementById('fAppName').value.trim();
       const matchingApp = state.apps.find((a) => a.appId === appId) || getCurrentSelectedAppObj();
 
       const bodyPayload = {
         slug,
+        domain: selectedDomain,
         app_id: appId,
         app_name: appName,
         uri_scheme: document.getElementById('fUriScheme').value.trim() || 'aka',
@@ -1528,7 +1532,18 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
           const errData = await res.json().catch(() => ({}));
           throw new Error(errData.error || 'Lỗi lưu OneLink');
         }
-        showToast(`Đã lưu OneLink /${slug} cho App ${appName}!`);
+        const savedData = await res.json().catch(() => ({}));
+
+        // Lưu domain theo slug và id để reload vẫn nhớ đúng domain đã chọn
+        const domainMap = JSON.parse(localStorage.getItem('aka_link_domains') || '{}');
+        if (selectedDomain) {
+          domainMap[`slug:${slug}`] = selectedDomain;
+          if (savedData?.id) domainMap[`id:${savedData.id}`] = selectedDomain;
+          if (savedData?.link?.id) domainMap[`id:${savedData.link.id}`] = selectedDomain;
+          localStorage.setItem('aka_link_domains', JSON.stringify(domainMap));
+        }
+
+        showToast(`Đã lưu OneLink /${slug} (${selectedDomain}) cho App ${appName}!`);
         closeOneLinkDrawer();
         await loadDashboardData();
       } catch (err) {
