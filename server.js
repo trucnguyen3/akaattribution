@@ -22,6 +22,9 @@ redis.on('error', (err) => console.error('❌ Redis Connection Error:', err));
 app.set('trust proxy', true);
 app.use(express.json());
 
+const { createSslRouter } = require('./sslRoutes');
+app.use('/api/admin', createSslRouter({ pool, requireDashboardAuth }));
+
 // --- Helper functions ---
 
 function getClientIp(req) {
