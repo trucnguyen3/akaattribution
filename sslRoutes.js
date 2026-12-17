@@ -217,9 +217,9 @@ function createSslRouter({ pool, requireDashboardAuth }) {
                 });
                 await fs.writeFile(keyPath, verified.normalizedKeyPem, {
                     encoding: 'utf8',
-                    mode: 0o600,
+                    mode: 0o640,
                 });
-                await fs.chmod(keyPath, 0o600);
+                await fs.chmod(keyPath, 0o640);
                 
                 // 3.5. Sinh file .caddy, validate và reload Caddy
                 const caddyConfigPath = await syncAndReloadCaddy({
