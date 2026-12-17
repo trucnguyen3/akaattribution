@@ -1034,16 +1034,21 @@ GET https://uat1.ziraael.work.gd/.well-known/apple-app-site-association</pre>
 
     function mapDbLinkToUi(row) {
       const selectedFilter = document.getElementById('domainFilterSelect')?.value;
-      const fallbackDomain =
-        selectedFilter && selectedFilter !== 'all'
-          ? selectedFilter
-          : 'go.akadigital.net';
+      const savedLinkDomains = JSON.parse(localStorage.getItem('aka_link_domains') || '{}');
+      const linkId = String(row.id);
+
+      const resolvedDomain =
+        row.domain ||
+        row.custom_domain ||
+        savedLinkDomains[linkId] ||
+        (selectedFilter && selectedFilter !== 'all' ? selectedFilter : 'uat1.ziraael.work.gd');
+
       return {
-        id: String(row.id),
+        id: linkId,
         appId: row.app_id || 'com.ios.aka-banking',
         appName: row.app_name || row.slug,
         name: row.app_name || row.slug,
-        domain: row.domain || fallbackDomain,
+        domain: resolvedDomain,
         slug: row.slug,
         uriScheme: row.uri_scheme || 'aka',
         iosTeamId: row.ios_team_id || 'DRM22J5FX9',
